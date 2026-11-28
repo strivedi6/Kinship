@@ -559,7 +559,7 @@ body.ro .fab,body.ro [onclick^="memberForm"],body.ro [onclick^="eventForm"],body
 .pv-count{position:absolute;top:calc(env(safe-area-inset-top) + 20px);left:0;right:0;text-align:center;color:#fff;font-size:15px;font-weight:600;pointer-events:none;z-index:1}
 .pv-track{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:contain}
 .pv-track::-webkit-scrollbar{display:none}
-.pv-slide{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always}
+.pv-slide img{will-change:transform;transform-origin:center}.pv-slide{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always}
 .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.picks:empty{display:none}
 .pick{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:var(--fill3)}
 .pick img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1485,7 +1485,33 @@ function openPhoto(ids, start){
     if (mode !== 'v') return; e.preventDefault(); dy = ddy; const im = imgs[cur]; im.style.transition = 'none'; im.style.transform = `translateY(${dy}px) scale(${1 - Math.min(.25, Math.abs(dy) / 1200)})`; el.style.backgroundColor = `rgba(0,0,0,${Math.max(.3, 1 - Math.abs(dy) / 500)})`; }, { passive:false });
   el.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; if (mode !== 'v') return; const im = imgs[cur]; im.style.transition = ''; el.dataset.moved = '1';
     if (Math.abs(dy) > 110) close(); else { im.style.transform = ''; el.style.backgroundColor = ''; } });
-  el.addEventListener('click', e => { if (el.dataset.moved){ delete el.dataset.moved; return; } if (mode === 'h') return; close(); });
+  /* pinch to zoom, drag to look around, double tap to zoom in or out */
+  const Z = { s:1, x:0, y:0 }; let pd = 0, ps0 = 1, p0 = null, z0 = null, panning = false, psx = 0, psy = 0;
+  const cx = () => innerWidth / 2, cy = () => innerHeight / 2, dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => ({ x:(t[0].clientX + t[1].clientX) / 2, y:(t[0].clientY + t[1].clientY) / 2 });
+  const clampZ = () => { const im = imgs[cur], w = im.clientWidth * Z.s, h = im.clientHeight * Z.s, mx = Math.max(0, (w - innerWidth) / 2), my = Math.max(0, (h - innerHeight) / 2); Z.x = Math.max(-mx, Math.min(mx, Z.x)); Z.y = Math.max(-my, Math.min(my, Z.y)); };
+  const applyZ = anim => { const im = imgs[cur]; im.style.transition = anim ? 'transform .3s var(--ease)' : 'none'; im.style.transform = Z.s <= 1.001 ? '' : `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`; track.style.overflowX = Z.s > 1.001 ? 'hidden' : ''; };
+  const resetZ = anim => { Z.s = 1; Z.x = Z.y = 0; applyZ(anim); };
+  const zoomAt = (px, py, s) => { Z.x = (px - cx()) * (1 - s); Z.y = (py - cy()) * (1 - s); Z.s = s; clampZ(); applyZ(true); };
+  const guard = () => { el.dataset.moved = '1'; setTimeout(() => { delete el.dataset.moved; }, 400); };
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length === 2){ panning = false; mode = 'z'; pd = dist(e.touches); ps0 = Z.s; p0 = mid(e.touches); z0 = { x:Z.x, y:Z.y }; imgs[cur].style.transition = 'none'; e.stopPropagation(); }
+    else if (e.touches.length === 1 && Z.s > 1.001){ panning = true; mode = 'z'; psx = e.touches[0].clientX - Z.x; psy = e.touches[0].clientY - Z.y; e.stopPropagation(); }
+  }, { capture:true, passive:true });
+  el.addEventListener('touchmove', e => {
+    if (e.touches.length === 2 && mode === 'z'){ e.preventDefault(); e.stopPropagation(); const s = Math.max(1, Math.min(5, ps0 * dist(e.touches) / pd)), m = mid(e.touches), ix = (p0.x - cx() - z0.x) / ps0, iy = (p0.y - cy() - z0.y) / ps0; Z.s = s; Z.x = m.x - cx() - ix * s; Z.y = m.y - cy() - iy * s; applyZ(false); }
+    else if (panning && e.touches.length === 1){ e.preventDefault(); e.stopPropagation(); Z.x = e.touches[0].clientX - psx; Z.y = e.touches[0].clientY - psy; clampZ(); applyZ(false); }
+  }, { capture:true, passive:false });
+  el.addEventListener('touchend', e => {
+    if (mode !== 'z') return; e.stopPropagation(); guard();
+    if (e.touches.length === 0){ panning = false; if (Z.s < 1.05) resetZ(true); else { clampZ(); applyZ(true); } mode = ''; }
+    else if (e.touches.length === 1 && Z.s > 1.001){ panning = true; psx = e.touches[0].clientX - Z.x; psy = e.touches[0].clientY - Z.y; }
+  }, { capture:true });
+  track.addEventListener('scroll', () => { if (Z.s !== 1) resetZ(false); }, { passive:true });
+  el.addEventListener('click', e => {
+    if (el.dataset.moved){ delete el.dataset.moved; return; } if (mode === 'h') return;
+    if (el._ct){ clearTimeout(el._ct); el._ct = 0; if (Z.s > 1.001) resetZ(true); else { Motion.haptic(); zoomAt(e.clientX, e.clientY, 2.6); } return; }
+    el._ct = setTimeout(() => { el._ct = 0; if (Z.s > 1.001) resetZ(true); else close(); }, 260);
+  });
 }
 
 function vFeed(){
