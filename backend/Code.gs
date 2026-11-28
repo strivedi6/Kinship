@@ -735,7 +735,7 @@ function hdFetch(file, nocache) {
   if (!nocache) cache.put(k, body, 21600);
   return JSON.parse(body);
 }
-function hdTime(min, tz) { return Utilities.formatDate(new Date(min * 60000), tz, 'hh:mm a').replace('AM', 'ए एम').replace('PM', 'पी एम'); }
+function hdTime(min, tz) { return Utilities.formatDate(new Date(min * 60000), tz, 'hh:mm a').replace('AM', 'am').replace('PM', 'pm').replace(/^0/, ''); }
 function hinduDigest() {
   const props = PropertiesService.getScriptProperties(), ms = readAll('Members').filter(function (m) { return m.religion === 'Hindu' && m.pinHash && !m.passed; });
   if (!ms.length) return;
@@ -752,8 +752,8 @@ function hinduDigest() {
       if (!txt) txt = hdFetch('text.json', true); if (!txt) return;
       const parts = rows.map(function (r) {
         const e = txt.ev[r.e]; if (!e) return null; let line = '';
-        if (r.e.indexOf('ek_') === 0 && r.t && r.t.length > 2) line = 'पारण कल ' + hdTime(r.t[0], c.tz) + ' से ' + hdTime(r.t[1], c.tz);
-        else if (e.w && e.w.length) { const w = e.w[0], a = w[1].map(function (i) { return r.t && r.t[i]; }).filter(Boolean); if (a.length) line = w[0] + ' ' + a.map(function (x) { return hdTime(x, c.tz); }).join(' से '); }
+        if (r.e.indexOf('ek_') === 0 && r.t && r.t.length > 2) line = 'पारण कल ' + hdTime(r.t[0], c.tz) + ' - ' + hdTime(r.t[1], c.tz);
+        else if (e.w && e.w.length) { const w = e.w[0], a = w[1].map(function (i) { return r.t && r.t[i]; }).filter(Boolean); if (a.length) line = w[0] + ' ' + a.map(function (x) { return hdTime(x, c.tz); }).join(' - '); }
         return { t: e.e + ' ' + e.t, line: line };
       }).filter(Boolean);
       if (!parts.length) return;

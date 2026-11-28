@@ -832,6 +832,8 @@ body.tv :focus{outline:.28vw solid var(--accent);outline-offset:.3vw}body.tv inp
 .hdk{display:flex;gap:14px;align-items:center;margin:0 16px 12px;padding:14px 16px;border-radius:18px;background:linear-gradient(180deg,#E3A24F,#D98F3A);color:#4A1608;cursor:pointer}.hdk span{font-size:40px}.hdk b{display:block;font-size:20px;color:#8E1F12;line-height:1.3}.hdk div div{font-size:15px;margin-top:2px}
 .hd.kt h3{text-align:center;color:#8E1F12;font-size:1.15em;margin:4px 0 2px}.hd.kt h4{text-align:center;color:#3F5A1C;font-weight:500;font-size:.82em;margin:0 0 14px}.hd.kt p{margin:0 0 .9em;line-height:1.8}
 .hdfs{display:flex;gap:6px;margin:0 8px}.hdfs button{border:0;border-radius:12px;padding:8px 14px;background:var(--fill3);font-weight:700;font-size:16px;color:var(--ink)}
+#sheet.hd-on{background:linear-gradient(180deg,#F5D79B,#E9BE78)!important;color:#5B2511;-webkit-backdrop-filter:none;backdrop-filter:none}#sheet.hd-on .sh h2{color:#5B2511}#sheet.hd-on .x{background:rgba(120,70,10,.16);color:#5B2511;box-shadow:none}
+#sheet.hd-on .hd{margin:0;padding:6px 20px 14px;background:none;border-radius:0}#sheet.hd-on .hdk{margin:4px 16px 16px}
 </style>
 <style>.thdot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px var(--card),0 0 0 1px var(--sep)}</style>
 <script>
@@ -1267,37 +1269,38 @@ const HD_TITHI = { ek_:'एकादशी', sankashti:'चतुर्थी', 
 const hdTithi = id => { const k = Object.keys(HD_TITHI).find(x => id === x || (x.endsWith('_') || x === 'sankashti' || x === 'amavasya' || x === 'pradosh') && id.startsWith(x)); return k ? HD_TITHI[k] : ''; };
 const hdP = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone:HD.tz, hourCycle:'h23', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric' }).formatToParts(new Date(ms * 60000)).map(x => [x.type, x.value])); p.h = Number(p.hour) % 24; return p; };
 const hdKey = p => p.year + '-' + pad(p.month) + '-' + pad(p.day);
-const hdT = ms => { const p = hdP(ms), mm = pad(p.minute); return LS.get('hd24') ? pad(p.h) + ':' + mm : pad(p.h % 12 || 12) + ':' + mm + ' ' + (p.h < 12 ? 'ए एम' : 'पी एम'); };
-const hdD = ms => { const p = hdP(ms); return HMON[p.month - 1] + ' ' + pad(p.day) + ', ' + p.year; };
+const hdT = ms => { const p = hdP(ms); return (p.h % 12 || 12) + ':' + pad(p.minute) + ' ' + (p.h < 12 ? 'am' : 'pm'); };
+const hdD = ms => { const p = hdP(ms); return p.day + ' ' + MON[p.month - 1] + ' ' + p.year; };
 const hdWd = ds => HWD[pDate(ds).getDay()];
 const hdRow = key => { const [d, e] = String(key).split('|'); return HD.rows.find(r => r.d === d && r.e === e); };
 function hinduSheet(key){
   const r = hdRow(key), m = r && HD.txt && HD.txt.ev[r.e]; if (!r || !m) return;
   const tn = hdTithi(r.e), t = r.t || [], d0 = pDate(r.d), hl = [];
-  const onDay = ms => hdKey(hdP(ms)) === r.d, tm = ms => hdT(ms) + (onDay(ms) ? '' : ' <small>(' + HMON[hdP(ms).month - 1] + ' ' + pad(hdP(ms).day) + ')</small>');
+  const onDay = ms => hdKey(hdP(ms)) === r.d, tm = ms => hdT(ms) + (onDay(ms) ? '' : ' <small>(' + hdP(ms).day + ' ' + MON[hdP(ms).month - 1] + ')</small>');
   let lines = '';
   if (r.e.startsWith('ek_') && t.length >= 3){
     const pd = hdD(t[0]);
-    hl.push(`<div class="hl"><div>${esc(pd)} को, पारण (व्रत तोड़ने का) समय -<br><b class="big">${hdT(t[0])} से ${hdT(t[1])}</b></div><div class="sm">पारण तिथि के दिन द्वादशी समाप्त होने का समय - ${hdT(t[2])}</div></div>`);
+    hl.push(`<div class="hl"><div>${esc(pd)} को, पारण (व्रत तोड़ने का) समय -<br><b class="big">${hdT(t[0])} - ${hdT(t[1])}</b></div><div class="sm">पारण तिथि के दिन द्वादशी समाप्त होने का समय - ${hdT(t[2])}</div></div>`);
   } else for (const w of m.w || []){
     const a = w[1].map(i => t[i]).filter(Boolean); if (!a.length) continue;
     const same = a.length < 2 || hdKey(hdP(a[0])) === hdKey(hdP(a[1])), off = same && !onDay(a[0]) ? `<div class="sm">${hdD(a[0])}</div>` : '';
     const one = x => same ? hdT(x) : tm(x);
-    hl.push(`<div class="hl"><div>${esc(w[0])} -<br><b class="big">${a.length > 1 ? one(a[0]) + ' से ' + one(a[1]) : one(a[0])}</b>${off}</div></div>`);
+    hl.push(`<div class="hl"><div>${esc(w[0])} -<br><b class="big">${a.length > 1 ? one(a[0]) + ' - ' + one(a[1]) : one(a[0])}</b>${off}</div></div>`);
   }
   if (r.ts) lines = `<div class="tl">${tn ? tn + ' ' : ''}तिथि प्रारम्भ - ${hdD(r.ts)} को ${hdT(r.ts)} बजे</div><div class="tl">${tn ? tn + ' ' : ''}तिथि समाप्त - ${hdD(r.te)} को ${hdT(r.te)} बजे</div>`;
   const kt = m.k && HD.txt.kt[m.k];
   openSheet(() => `<div class="sh"><h2>${esc(m.e)} ${esc(m.t)}</h2><button class="x" onclick="closeSheet()">×</button></div>
-  <div class="hd"><div class="hdt"><span>🕐</span><button class="${LS.get('hd24') ? '' : 'on'}" onclick="LS.set('hd24',0);hinduSheet('${key}')">12 घण्टा</button><button class="${LS.get('hd24') ? 'on' : ''}" onclick="LS.set('hd24',1);hinduSheet('${key}')">24 घण्टा</button></div>
-  <div class="hdh">${esc(m.t)} <b>${hdWd(r.d)}, ${HMON[d0.getMonth()]} ${d0.getDate()}, ${d0.getFullYear()}</b> को</div>${hl.join('')}${lines}
+  <div class="hd"><div class="hdh">${esc(m.t)} <b>${hdWd(r.d)}, ${d0.getDate()} ${MON[d0.getMonth()]} ${d0.getFullYear()}</b> को</div>${hl.join('')}${lines}
   <p class="hdn">${esc(m.d)}</p><div class="hdc">समय ${esc(HD.city)} के अनुसार</div></div>
   ${kt ? `<div class="hdk" onclick="kathaSheet('${key}')"><span>📖</span><div><b>${esc(kt.t.replace(/ कथा.*$/, '') + ' कथा')}</b><div>${esc(kt.s)}</div></div></div>` : ''}`);
+  $('#sheet').classList.add('hd-on');
 }
 function kathaSheet(key){
   const r = hdRow(key), m = r && HD.txt.ev[r.e], kt = m && HD.txt.kt[m.k]; if (!kt) return;
   const fs = LS.get('hdfs') || 20;
   openSheet(() => `<div class="sh"><button class="x" style="margin-right:auto" onclick="hinduSheet('${key}')">‹</button><div class="hdfs"><button onclick="LS.set('hdfs',Math.max(16,(LS.get('hdfs')||20)-2));kathaSheet('${key}')">अ−</button><button onclick="LS.set('hdfs',Math.min(32,(LS.get('hdfs')||20)+2));kathaSheet('${key}')">अ+</button></div><button class="x" onclick="closeSheet()">×</button></div>
   <div class="hd kt" style="font-size:${fs}px"><h3>${esc(kt.t)}</h3><h4>${esc(kt.s)}</h4>${kt.p.map(x => `<p>${esc(x)}</p>`).join('')}</div>`);
+  $('#sheet').classList.add('hd-on');
 }
 
 const inDays = d => { const n = Math.round((d - pDate(today())) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + n + ' days'; };
@@ -2560,7 +2563,7 @@ function paintSheet(){
 }
 let sheetCloseT = 0;
 function sheetFinish(){ clearTimeout(sheetCloseT); sheetCloseT = 0; const w = $('#sheetWrap'), sh = $('#sheet'); w.classList.remove('on'); w.style.opacity = w.style.transition = w.style.backgroundColor = w.style.backdropFilter = w.style.webkitBackdropFilter = ''; sh.style.transform = ''; sh.style.transition = ''; }
-function openSheet(fn, live){ const sh = $('#sheet'); if (sheetCloseT){ sheetFinish(); void sh.offsetWidth; } sh.style.transform = ''; sh.style.transition = ''; sheetFn = fn; sheetLive = !!live; lockPage(true); paintSheet(); $('#sheetWrap').classList.add('on'); sh.scrollTop = 0; loadPhotos(); Motion.arm(sh); hapticPulse(10); }
+function openSheet(fn, live){ const sh = $('#sheet'); if (sheetCloseT){ sheetFinish(); void sh.offsetWidth; } sh.classList.remove('hd-on'); sh.style.transform = ''; sh.style.transition = ''; sheetFn = fn; sheetLive = !!live; lockPage(true); paintSheet(); $('#sheetWrap').classList.add('on'); sh.scrollTop = 0; loadPhotos(); Motion.arm(sh); hapticPulse(10); }
 function closeSheet(){ sheetFn = null; $('#sheetActs').innerHTML = ''; lockPage(false); const w = $('#sheetWrap'), sh = $('#sheet'); if (!w.classList.contains('on') || sheetCloseT){ if (!sheetCloseT) sheetFinish(); return; } const dragged = !!sh.style.transform; sh.style.transition = 'transform .5s ' + (dragged ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.5,0,.3,1)'); sh.style.transform = 'translateY(calc(100% + 40px))'; w.style.transition = 'background-color .5s ease, backdrop-filter .5s ease, -webkit-backdrop-filter .5s ease'; w.style.backgroundColor = 'rgba(0,0,0,0)'; w.style.webkitBackdropFilter = w.style.backdropFilter = 'blur(0px)'; sheetCloseT = setTimeout(sheetFinish, 540); hapticPulse(10); }
 const LAUREL = side => `<svg class="laurel ${side}" viewBox="0 0 40 90" aria-hidden="true"><g fill="currentColor"><path d="M30 86C14 70 8 48 14 24c1-5 3-10 6-14-6 18-6 40 2 58 3 7 6 12 8 14z" opacity=".8"/><ellipse cx="10" cy="62" rx="4" ry="9" transform="rotate(-35 10 62)"/><ellipse cx="7" cy="46" rx="4" ry="9" transform="rotate(-15 7 46)"/><ellipse cx="9" cy="30" rx="3.5" ry="8.5" transform="rotate(10 9 30)"/><ellipse cx="15" cy="16" rx="3" ry="8" transform="rotate(30 15 16)"/><ellipse cx="22" cy="74" rx="3.5" ry="8" transform="rotate(-60 22 74)"/></g></svg>`;
 function profileSheet(id){
