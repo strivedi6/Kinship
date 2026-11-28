@@ -170,6 +170,8 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .card .x,.row .x{width:30px;height:30px;font-size:17px;box-shadow:none;background:var(--fill3);color:var(--muted)}
 label{display:block;font-size:13px;line-height:18px;color:var(--muted);letter-spacing:-.08px;margin:14px 16px 6px}
 input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],select,textarea{width:100%;border:0;background:var(--card);border-radius:16px;padding:15px 16px;min-height:52px;outline:none;-webkit-appearance:none;appearance:none}
+#sheet input[type=text],#sheet input[type=date],#sheet input[type=time],#sheet input[type=number],#sheet input[type=password],#sheet select,#sheet textarea{border:1.5px solid var(--sep)}
+#sheet .card input[type=text],#sheet .card input[type=date],#sheet .card input[type=time],#sheet .card input[type=number],#sheet .card select,#sheet .card textarea{background:var(--fill3)}
 input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--accent)}
 input[type=file]{font-size:15px;width:100%}
 textarea{min-height:96px;resize:vertical;display:block}
@@ -1270,7 +1272,7 @@ function evRow(e){
     sub = bits.join(' · ');
   }
   const click = e.eid ? `onclick="eventSheet('${e.eid}')"` : e.mid ? `onclick="profileSheet('${e.mid}')"` : '';
-  return `<div class="ev" ${click}><div class="d"><small>${MON[e.d.getMonth()]}</small>${e.d.getDate()}</div><div class="grow"><div class="b">${esc(e.title)}</div><div class="small muted">${esc(sub)}</div></div><span class="chip ${inDays(e.d).startsWith('Today') ? 'clay' : ''}">${inDays(e.d)}</span></div>`;
+  return `<div class="ev" ${click}><div class="d"><small>${MON[e.d.getMonth()]}</small>${e.d.getDate()}</div><div class="grow"><div class="b">${esc(e.title)}</div><div class="small muted">${esc(sub)}</div></div></div>`;
 }
 
 /* ---------- kids: points ---------- */
