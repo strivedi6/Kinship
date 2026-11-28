@@ -833,7 +833,7 @@ body.tv :focus{outline:.28vw solid var(--accent);outline-offset:.3vw}body.tv inp
 .hd.kt h3{text-align:center;color:#8E1F12;font-size:1.15em;margin:4px 0 2px}.hd.kt h4{text-align:center;color:#3F5A1C;font-weight:500;font-size:.82em;margin:0 0 14px}.hd.kt p{margin:0 0 .9em;line-height:1.8}
 .hdfs{display:flex;gap:6px;margin:0 8px}.hdfs button{border:0;border-radius:12px;padding:8px 14px;background:var(--fill3);font-weight:700;font-size:16px;color:var(--ink)}
 #sheet.hd-on{background:linear-gradient(180deg,#F5D79B,#E9BE78)!important;color:#5B2511;-webkit-backdrop-filter:none;backdrop-filter:none}#sheet.hd-on .sh h2{color:#5B2511}#sheet.hd-on .x{background:rgba(120,70,10,.16);color:#5B2511;box-shadow:none}
-#sheet.hd-on .hd{margin:0;padding:6px 20px 14px;background:none;border-radius:0}#sheet.hd-on .hdk{margin:4px 16px 16px}
+#sheet.hd-on .hd{margin:0;padding:6px 0 14px;background:none;border-radius:0}#sheet.hd-on .hdk{margin:4px 0 16px}
 </style>
 <style>.thdot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px var(--card),0 0 0 1px var(--sep)}</style>
 <script>
@@ -1273,6 +1273,11 @@ const hdT = ms => { const p = hdP(ms); return (p.h % 12 || 12) + ':' + pad(p.min
 const hdD = ms => { const p = hdP(ms); return p.day + ' ' + MON[p.month - 1] + ' ' + p.year; };
 const hdWd = ds => HWD[pDate(ds).getDay()];
 const hdRow = key => { const [d, e] = String(key).split('|'); return HD.rows.find(r => r.d === d && r.e === e); };
+function hdHome(){
+  if (!isHindu() || !HD.txt) return ''; const t0 = pDate(today());
+  const l = HD.rows.filter(r => pDate(r.d) >= t0 && HD.txt.ev[r.e]).slice(0, 5).map(r => { const d = pDate(r.d), m = HD.txt.ev[r.e]; return { d, emoji:m.e, title:m.t, sub:'', hd:r.d + '|' + r.e }; });
+  return `<div class="col"><div class="sec"><h2>Hindu festivals</h2><a onclick="st.calSeg='cele';st.hdSeg='all';go('cal')">All dates</a></div><div class="card">${l.length ? l.map(evRow).join('') : '<div class="empty">Nothing coming up.</div>'}</div></div>`;
+}
 function hinduSheet(key){
   const r = hdRow(key), m = r && HD.txt && HD.txt.ev[r.e]; if (!r || !m) return;
   const tn = hdTithi(r.e), t = r.t || [], d0 = pDate(r.d), hl = [];
@@ -1418,6 +1423,7 @@ function vHome(){
   (needs ? `<div class="card row"><div class="grow"><div class="b">Finish your profile</div><div class="small muted">Add your country, birthday and parents so you appear in the family tree.</div></div><button class="btn sm" onclick="memberForm('${m.id}')">Complete</button></div>` : '') +
   (zs.length ? `<div class="sec"><h2>Right now</h2></div><div class="clocks">${zs.map(z => `<div class="clock sky-${skyOf(z.tz)}">${skyLayer(z, z.country)}<div class="small b">${flag(z.country)} ${esc(cname(z.country))}</div><div class="t">${timeIn(z.tz)}</div><div class="small muted">${dayIn(z.tz)} · ${z.n} ${z.n === 1 ? 'person' : 'people'}</div></div>`).join('')}</div>` : '') +
   `<div class="duo"><div class="col"><div class="sec"><h2>Coming up</h2><a onclick="go('cal')">All dates</a></div><div class="card">${up.length ? up.map(evRow).join('') : '<div class="empty">Nothing coming up. Birthdays, flights and celebrations will show here.</div>'}</div></div>` +
+  hdHome() +
   (board.length ? `<div class="col"><div class="sec"><h2>Stars this week</h2><a onclick="go('kids')">Kids</a></div><div class="card">${board.map(([k, p], i) => `<div class="row" style="padding:6px 0" onclick="profileSheet('${k.id}')"><span class="rank r${i + 1}">${i + 1}</span>${av(k, 36)}<div class="grow b">${esc(first(k))} <span class="muted small">${flag(k.country)}</span></div><span class="chip clay">⭐ ${p}</span></div>`).join('')}</div></div>` : '') +
   `</div><div class="sec"><h2>Latest from the family</h2><a onclick="go('feed')">View all</a></div>` + (latest.length ? `<div class="feedgrid latest">${latest.map(postCard).join('')}</div>` : `<div class="card empty">Nothing posted yet. Share the first photo.</div>`);
 }
