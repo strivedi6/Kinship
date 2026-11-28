@@ -820,6 +820,7 @@ body.tv :focus{outline:.28vw solid var(--accent);outline-offset:.3vw}body.tv inp
 #minfo .mi-h{display:flex;align-items:center;gap:8px;margin:18px 10px 8px;font-size:15px;letter-spacing:.04em;color:var(--muted)}#minfo .mi-h .tk{margin:0;opacity:1}#minfo .mi-h .tk:not(.rd){color:var(--muted)}
 #minfo .mi-c{background:var(--card);border-radius:24px;padding:4px 14px}#minfo .mi-row{display:flex;align-items:center;gap:14px;padding:10px 0}#minfo .mi-row+.mi-row{border-top:.5px solid var(--sep,rgba(120,120,128,.25))}#minfo .mi-n{flex:1;font-size:19px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#minfo .mi-t{font-size:14px;color:var(--muted);white-space:nowrap}#minfo .mi-t b{font-weight:500;color:var(--ink);font-size:16px;margin-left:2px}#minfo .mi-empty{margin:26px 10px;color:var(--muted)}
 #msgs{overflow-x:hidden!important}#msgs .msg.me{touch-action:pan-y}
+#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:300;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;color:#fff;background:rgba(40,40,44,.92);box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap;animation:fadeIn .3s}#net.off{background:#c2410c}#net.sync{background:var(--accent)}body.tv #net{display:none}
 </style>
 <style>.thdot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px var(--card),0 0 0 1px var(--sep)}</style>
 <script>
@@ -915,9 +916,11 @@ const Mention = (() => {
   return { hide };
 })();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const DbMirror = { t:0, put(v){ clearTimeout(this.t); this.t = setTimeout(async () => { try { const db = await idb; if (db) db.transaction('p', 'readwrite').objectStore('p').put(JSON.stringify(v), '__db'); } catch(e){} }, 600); },
+  async get(){ try { const db = await idb; if (!db) return null; const r = await new Promise(res => { const q = db.transaction('p').objectStore('p').get('__db'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); return r ? JSON.parse(r) : null; } catch(e){ return null; } } };
 const LS = {
   get(k){ try { return JSON.parse(localStorage.getItem('fam_' + k)); } catch(e){ return null; } },
-  set(k, v){ try { localStorage.setItem('fam_' + k, JSON.stringify(v)); } catch(e){} },
+  set(k, v){ try { localStorage.setItem('fam_' + k, JSON.stringify(v)); } catch(e){ if (k === 'db') { try { localStorage.removeItem('fam_db'); } catch(_){} } } if (k === 'db') DbMirror.put(v); },
   del(k){ try { localStorage.removeItem('fam_' + k); } catch(e){} }
 };
 const st = { token:null, db:null, tab:'home', seg:'today', kidId:null, zoom:1, code:'', feedN:20, quiz:null, meet:null, login:{step:'code'} };
@@ -941,10 +944,51 @@ async function api(action, payload = {}){
   try {
     const r = await fetch(CONFIG.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action, token: st.token, ...payload }) });
     j = await r.json();
-  } catch(e){ throw new Error('No connection. Please try again.'); }
+  } catch(e){ const er = new Error('No connection. Please try again.'); er.offline = true; Net.set(true); throw er; }
+  Net.set(false);
   if (!j.ok){ if (/session/i.test(j.error) && st.token){ signOut(true); freshReload(); } throw new Error(j.error); }
   return j.data;
 }
+
+/* ---------- OFFLINE: saved data opens instantly, changes made without internet wait in an outbox and go up when the connection is back ---------- */
+const QUEUEABLE = ['put', 'del', 'react', 'rsvp'];
+const Net = { off:false, n:0,
+  set(v){ if (this.off === v) return; this.off = v; this.draw(); },
+  draw(){ let b = document.getElementById('net'); const q = (typeof OB !== 'undefined' ? OB.q.length : 0), show = this.off || q;
+    if (!show){ if (b) b.remove(); return; }
+    if (!b){ b = document.createElement('div'); b.id = 'net'; document.body.appendChild(b); }
+    b.className = this.off ? 'off' : 'sync'; b.textContent = this.off ? (q ? `Offline · ${q} change${q > 1 ? 's' : ''} will sync later` : 'Offline · showing saved data') : `Syncing ${q} change${q > 1 ? 's' : ''}…`; }
+};
+const OB = { q: (LS.get('outbox') || []), busy:false };
+const obSave = () => { LS.set('outbox', OB.q); Net.draw(); };
+let obToastAt = 0;
+async function apiQ(action, payload){
+  try { return await api(action, payload); }
+  catch(e){
+    if (!e.offline || !QUEUEABLE.includes(action)) throw e;
+    OB.q.push({ a:action, p:payload, t:Date.now() }); obSave();
+    if (Date.now() - obToastAt > 8000){ obToastAt = Date.now(); toast('Saved on this phone. It will sync when you are online.'); }
+    return {};
+  }
+}
+async function obFlush(){
+  if (OB.busy || !OB.q.length || !st.token || DEMO) return; OB.busy = true; Net.draw();
+  try { while (OB.q.length){ const it = OB.q[0]; try { await api(it.a, it.p); OB.q.shift(); obSave(); } catch(e){ if (e.offline) break; OB.q.shift(); obSave(); } } }
+  finally { OB.busy = false; Net.draw(); }
+}
+/* keep local, not-yet-sent changes on top of fresh server data */
+function applyPending(d){
+  OB.q.forEach(it => { const k = it.a === 'put' || it.a === 'del' ? String(it.p.table || '').toLowerCase() : ''; 
+    if (it.a === 'put' && Array.isArray(d[k])){ const i = d[k].findIndex(x => x.id === it.p.row.id); if (i >= 0) d[k][i] = { ...d[k][i], ...it.p.row }; else d[k].push(it.p.row); }
+    else if (it.a === 'del' && Array.isArray(d[k])) d[k] = d[k].filter(x => x.id !== it.p.id);
+    else if (it.a === 'react'){ const m = (d.messages || []).find(x => x.id === it.p.id); if (m){ const r = reactsOf(m); if (it.p.emoji) r[d.me] = it.p.emoji; else delete r[d.me]; m.reacts = Object.keys(r).length ? JSON.stringify(r) : ''; } }
+    else if (it.a === 'rsvp'){ const e = (d.events || []).find(x => x.id === it.p.id); if (e){ const r = rsvpOf(e); r[it.p.memberId] = it.p.answer; e.rsvp = JSON.stringify(r); } } });
+  return d;
+}
+window.addEventListener('online', () => { Net.draw(); if (st.db && st.token) sync().catch(() => {}); });
+window.addEventListener('offline', () => { Net.set(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && st.db && st.token && OB.q.length) sync().catch(() => {}); });
+setInterval(() => { if (OB.q.length && st.db && st.token && navigator.onLine !== false) sync().catch(() => {}); }, 20000);
 const normDb = d => { if (d){ d.messages = d.messages || []; d.wishes = d.wishes || []; } return d; };
 function useData(d){ normDb(d); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
 /* A session ended: clear the stored app shell and reload, so the newest version comes in with the next sign-in. */
@@ -953,7 +997,7 @@ let syncing = null;
 function sync(){
   if (syncing) return syncing;
   const glowT = setTimeout(() => Glow.busy(true), 900);
-  syncing = api('sync', { appUrl: location.href.split(/[?#]/)[0] }).then(useData).finally(() => { syncing = null; clearTimeout(glowT); Glow.busy(false); });
+  syncing = obFlush().then(() => api('sync', { appUrl: location.href.split(/[?#]/)[0] })).then(d => useData(OB.q.length ? applyPending(d) : d)).finally(() => { syncing = null; clearTimeout(glowT); Glow.busy(false); });
   return syncing;
 }
 async function save(table, row){
@@ -964,7 +1008,7 @@ async function save(table, row){
   const merged = { ts:String(Date.now()), by:st.db.me, ...(i >= 0 ? arr[i] : {}), ...row };
   if (i >= 0) arr[i] = merged; else arr.push(merged);
   render();
-  try { Object.assign(merged, await api('put', { table, row: merged })); LS.set('db', st.db); }
+  try { Object.assign(merged, await apiQ('put', { table, row: merged })); LS.set('db', st.db); }
   catch(e){ toast(e.message); try { await sync(); } catch(_){} throw e; }
   return merged;
 }
@@ -972,7 +1016,7 @@ async function removeRow(table, id){
   if (ro()){ toast(RO_MSG); return; }
   const k = table.toLowerCase();
   st.db[k] = st.db[k].filter(x => x.id !== id); render();
-  try { await api('del', { table, id }); LS.set('db', st.db); } catch(e){ toast(e.message); try { await sync(); } catch(_){} }
+  try { await apiQ('del', { table, id }); LS.set('db', st.db); } catch(e){ toast(e.message); try { await sync(); } catch(_){} }
 }
 
 /* One submit at a time: locks the form and its button until the server answers. */
@@ -1883,7 +1927,7 @@ function delMsg(id){
   closeMsgMenu(); const m = st.db.messages.find(x => x.id === id); if (!m || m.by !== st.db.me) return;
   if (!confirm('Delete this message for everyone?')) return;
   m.deleted = '1'; m.text = ''; m.photo = ''; m.reacts = ''; Motion.haptic(); updateOrRender();
-  api('del', { table:'Messages', id }).then(() => LS.set('db', st.db)).catch(e => { toast(e.message); sync().catch(() => {}); });
+  apiQ('del', { table:'Messages', id }).then(() => LS.set('db', st.db)).catch(e => { toast(e.message); sync().catch(() => {}); });
 }
 /* ---------- press and hold a message: react or reply ---------- */
 const REACTS = ['❤️', '👍', '👎', '😂', '‼️', '❓'];
@@ -1947,7 +1991,7 @@ async function react(id, e){
   const m = st.db.messages.find(x => x.id === id); if (!m) return; const me = st.db.me, r = reactsOf(m);
   if (r[me] === e) delete r[me]; else r[me] = e;
   m.reacts = Object.keys(r).length ? JSON.stringify(r) : ''; Motion.haptic(); closeMsgMenu(); updateOrRender();
-  try { const res = await api('react', { id, emoji: r[me] || '' }); if (res && res.reacts !== undefined) m.reacts = res.reacts; LS.set('db', st.db); }
+  try { const res = await apiQ('react', { id, emoji: r[me] || '' }); if (res && res.reacts !== undefined) m.reacts = res.reacts; LS.set('db', st.db); }
   catch(x){ toast(x.message); try { await sync(); } catch(_){} }
 }
 function jumpMsg(id){ const el = $('#msgs [data-mid="' + id + '"]'); if (!el){ toast('That message is further up'); return; } el.scrollIntoView({ block:'center', behavior:'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
@@ -2263,7 +2307,7 @@ async function rsvpGo(id, who, ans){
   if (ro()){ toast(RO_MSG); return; }
   const e = st.db.events.find(x => x.id === id); if (!e) return;
   const r = rsvpOf(e); r[who] = ans; e.rsvp = JSON.stringify(r); Motion.haptic(); eventSheet(id);
-  try { const res = await api('rsvp', { id, memberId: who, answer: ans }); if (res && res.rsvp) e.rsvp = res.rsvp; LS.set('db', st.db); }
+  try { const res = await apiQ('rsvp', { id, memberId: who, answer: ans }); if (res && res.rsvp) e.rsvp = res.rsvp; LS.set('db', st.db); }
   catch(x){ toast(x.message); try { await sync(); } catch(_){} }
 }
 function flightSheet(e){
@@ -2736,10 +2780,11 @@ if (TV_ON){
   if (DEMO){ st.token = 'demo'; await sync(); return; }
   st.token = LS.get('token');
   if (!st.token){ warmLogin(); render(); return; }
-  st.db = normDb(LS.get('db'));
+  st.db = normDb(LS.get('db') || await DbMirror.get());
+  Net.draw(); if (!navigator.onLine) Net.set(true);
   if (st.db){ render(); if (!TV_ON){ tryGo(); setTimeout(maybeCelebrate, 600); } }                       // saved data first: the app opens at once
   else $('#app').innerHTML = `<div class="splash"><img src="icon-192.png" alt=""><div>Opening ${esc(CONFIG.APP_NAME)}…</div></div>`;
-  try { await sync(); } catch(e){ if (st.db) toast('Showing saved data. ' + e.message); else { warmLogin(); render(); } }
+  try { await sync(); } catch(e){ if (st.db) toast('Showing saved data. ' + e.message); else if (e.offline){ $('#app').innerHTML = `<div class="splash"><img src="icon-192.png" alt=""><div>You are offline.<br>Open ${esc(CONFIG.APP_NAME)} again when you have internet.</div></div>`; } else { warmLogin(); render(); } }
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('OneSignalSDKWorker.js').catch(() => {}));
 /* ---------- back swipe from the left edge, as in a native app ---------- */
