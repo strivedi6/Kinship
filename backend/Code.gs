@@ -11,7 +11,7 @@
 const MEDIA_FOLDER_ID = '1Nr_Q34Kr27e9RV5KPkL0VA6Ye0Ty8UnG';
 
 const SCHEMA = {
-  Members: ['id','name','nick','gender','role','birth','passed','country','city','tz','fatherId','motherId','spouseId','anniv','avatar','about','favFood','favColor','hobby','askMe','by','ts','folder','pinHash','salt','fails','lockUntil','pinLen','viewOnly','photo'],
+  Members: ['id','name','nick','gender','role','birth','passed','country','city','tz','fatherId','motherId','spouseId','anniv','avatar','about','favFood','favColor','hobby','askMe','by','ts','folder','pinHash','salt','fails','lockUntil','pinLen','viewOnly','photo','religion'],
   Posts: ['id','by','text','photo','ts','tags'],
   Comments: ['id','postId','by','text','ts','tags'],
   Reactions: ['id','postId','by','emoji','ts'],
@@ -212,7 +212,8 @@ function login(q) {
 function setPin(me, pin) { checkPin(pin); me.salt = Utilities.getUuid(); me.pinHash = hash(pin, me.salt); me.pinLen = String(String(pin).length); writeRow('Members', me, me._row); }
 
 /* ---------------- data ---------------- */
-function pub(name, r) { const o = {}; SCHEMA[name].forEach(function (h) { if (SECRET.indexOf(h) < 0) o[h] = r[h]; }); if (name === 'Members') o.claimed = !!r.pinHash; return o; }
+function pub(name, r, me) { const o = {}; SCHEMA[name].forEach(function (h) { if (SECRET.indexOf(h) < 0) o[h] = r[h]; }); if (name === 'Members' && !(me && (me.role === 'admin' || me.id === r.id))) delete o.religion;   // religion is private: only the admin and the person themselves get it
+  if (name === 'Members') o.claimed = !!r.pinHash; return o; }
 /* the time each person last read each chat, so unread counts follow them to any device */
 function readsOf(me) { try { return JSON.parse(setting('read:' + me.id) || 'null'); } catch (e) { return null; } }
 function saveReads(me, map) {
@@ -256,7 +257,7 @@ function receiptsFor(me) {
 function syncAll(me) {
   const d = { me: me.id, settings: { appName: setting('appName'), oneSignalAppId: setting('oneSignalAppId'), sessionHours: String(Number(setting('sessionHours')) || 0), celebrations: setting('celebrations') || '' } };
   if (me.role !== 'kid') d.settings.familyCode = setting('familyCode');
-  DATA_TABLES.forEach(function (t) { if (t !== 'Messages') d[t.toLowerCase()] = readAll(t).map(function (r) { return pub(t, r); }); });
+  DATA_TABLES.forEach(function (t) { if (t !== 'Messages') d[t.toLowerCase()] = readAll(t).map(function (r) { return pub(t, r, me); }); });
   d.messages = messagesFor(me, 0).slice(-600);
   d.reads = readsOf(me);
   try { markDelivered(me.id, d.messages.reduce(function (x, m) { return Math.max(x, Number(m.ts) || 0); }, 0)); d.rc = receiptsFor(me); d.rv = CacheService.getScriptCache().get('rcv') || ''; } catch (e) {}
@@ -369,6 +370,8 @@ function put(me, table, row) {
         }
         SECRET.forEach(function (h) { r[h] = old[h]; });
       }
+      if (me.role !== 'admin') r.religion = old ? (old.religion || '') : '';   // only the admin tags religion
+      else if (r.religion === 'Hindu') { try { ensureTriggers(); } catch (e) {} }   // makes sure the morning check for Hindu festival days is running
       // Only the family admin can make an account view only, or lift it.
       if (me.role !== 'admin') r.viewOnly = old ? (old.viewOnly || '') : '';
       if (r.avatar && !/^data:image\/(jpeg|png|webp);base64,/.test(r.avatar)) r.avatar = '';
@@ -434,7 +437,7 @@ function put(me, table, row) {
   if (old && table === 'Members' && old.photo && r.photo !== old.photo) trashPhotos([old.photo]);
   if (table === 'Messages') CacheService.getScriptCache().put('msgTs', String(Math.max(Number(r.ts) || 0, Number(r.rts) || 0)), 21600);
   announce(me, table, r, target);
-  return pub(table, r);
+  return pub(table, r, me);
 }
 
 function del(me, table, id) {
@@ -712,8 +715,56 @@ function flightEve() {
       push(String(e.with).split(','), 'Flight coming up: ' + e.title, f(e.dep, e.fromTz) + ' → ' + f(e.arr, e.toTz) + (e.flightNo ? ' · ' + e.flightNo : '') + '. Check your documents and bags.', 'cal');
     });
 }
+
+/* ---------- Hindu calendar notices: a morning message (from 7:00 where they live) on festival and vrat days, only to people the admin marked Hindu ---------- */
+const HD_BASE = 'https://strivedi6.github.io/Kinship/hindu/';
+const HD_CITIES = ['Dubai','Mumbai','Delhi','Ahmedabad','Bengaluru','Chennai','Kolkata','Hyderabad','Pune','Jaipur','Surat','Vadodara','Manila','London','New York','Los Angeles','Chicago','Houston','Toronto','Sydney','Melbourne','Auckland','Wellington','Singapore','Riyadh','Doha','Muscat','Kuwait City','Manama','Berlin','Paris','Madrid','Rome','Amsterdam','Dublin','Lisbon','Zurich','Johannesburg','Nairobi','Kuala Lumpur','Colombo','Kathmandu','Karachi','Dhaka','Tokyo','Hong Kong','Bangkok','Jakarta'];
+const HD_ALIAS = { 'abu dhabi':'Dubai', sharjah:'Dubai', ajman:'Dubai', 'ras al khaimah':'Dubai', bangalore:'Bengaluru', bombay:'Mumbai', 'navi mumbai':'Mumbai', thane:'Mumbai', gurgaon:'Delhi', gurugram:'Delhi', noida:'Delhi', 'new delhi':'Delhi', calcutta:'Kolkata', madras:'Chennai', baroda:'Vadodara', kuwait:'Kuwait City', nyc:'New York', brooklyn:'New York', 'new jersey':'New York', 'san francisco':'Los Angeles', mississauga:'Toronto', brampton:'Toronto', gandhinagar:'Ahmedabad', rajkot:'Ahmedabad', nagpur:'Mumbai', indore:'Mumbai' };
+const HD_COUNTRY = { 'India':'Delhi','United Arab Emirates':'Dubai','Philippines':'Manila','United Kingdom':'London','United States':'New York','Canada':'Toronto','Australia':'Sydney','New Zealand':'Auckland','Singapore':'Singapore','Saudi Arabia':'Riyadh','Qatar':'Doha','Oman':'Muscat','Kuwait':'Kuwait City','Bahrain':'Manama','Germany':'Berlin','France':'Paris','Spain':'Madrid','Italy':'Rome','Netherlands':'Amsterdam','Ireland':'Dublin','Portugal':'Lisbon','Switzerland':'Zurich','South Africa':'Johannesburg','Kenya':'Nairobi','Malaysia':'Kuala Lumpur','Sri Lanka':'Colombo','Nepal':'Kathmandu','Pakistan':'Karachi','Bangladesh':'Dhaka','Japan':'Tokyo','Hong Kong':'Hong Kong','Thailand':'Bangkok','Indonesia':'Jakarta' };
+function hdCityOf(m) {
+  const c = String(m.city || '').trim().toLowerCase();
+  if (c) { const hit = HD_CITIES.filter(function (x) { return x.toLowerCase() === c; })[0] || HD_ALIAS[c] || HD_CITIES.filter(function (x) { return c.indexOf(x.toLowerCase()) >= 0; })[0]; if (hit) return hit; }
+  return HD_COUNTRY[m.country] || 'Dubai';
+}
+function hdFetch(file, nocache) {
+  const cache = CacheService.getScriptCache(), k = 'hd:' + file;
+  if (!nocache) { const hit = cache.get(k); if (hit) return JSON.parse(hit); }
+  const r = UrlFetchApp.fetch(HD_BASE + file, { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return null;
+  const body = r.getContentText();
+  if (!nocache) cache.put(k, body, 21600);
+  return JSON.parse(body);
+}
+function hdTime(min, tz) { return Utilities.formatDate(new Date(min * 60000), tz, 'hh:mm a').replace('AM', 'ए एम').replace('PM', 'पी एम'); }
+function hinduDigest() {
+  const props = PropertiesService.getScriptProperties(), ms = readAll('Members').filter(function (m) { return m.religion === 'Hindu' && m.pinHash && !m.passed; });
+  if (!ms.length) return;
+  const cities = {}; let txt = null;
+  ms.forEach(function (m) {
+    try {
+      const city = hdCityOf(m), slug = city.toLowerCase().replace(/\W+/g, '-').replace(/^-|-$/g, '');
+      const c = cities[city] || (cities[city] = hdFetch(slug + '.json')); if (!c) return;
+      const hr = Number(Utilities.formatDate(new Date(), c.tz, 'H')), today = Utilities.formatDate(new Date(), c.tz, 'yyyy-MM-dd'), key = 'hd_' + m.id;
+      if (hr < 7 || props.getProperty(key) === today) return;
+      props.setProperty(key, today);                                   // once a day, whether or not there is something today
+      if (hr > 11) return;                                             // a missed morning is not sent late
+      const rows = c.r.filter(function (r) { return r.d === today; }); if (!rows.length) return;
+      if (!txt) txt = hdFetch('text.json', true); if (!txt) return;
+      const parts = rows.map(function (r) {
+        const e = txt.ev[r.e]; if (!e) return null; let line = '';
+        if (r.e.indexOf('ek_') === 0 && r.t && r.t.length > 2) line = 'पारण कल ' + hdTime(r.t[0], c.tz) + ' से ' + hdTime(r.t[1], c.tz);
+        else if (e.w && e.w.length) { const w = e.w[0], a = w[1].map(function (i) { return r.t && r.t[i]; }).filter(Boolean); if (a.length) line = w[0] + ' ' + a.map(function (x) { return hdTime(x, c.tz); }).join(' से '); }
+        return { t: e.e + ' ' + e.t, line: line };
+      }).filter(Boolean);
+      if (!parts.length) return;
+      if (parts.length === 1) push([m.id], 'आज ' + parts[0].t, parts[0].line || 'विवरण और कथा देखने के लिए टैप करें', 'cal');
+      else push([m.id], 'आज के पर्व और व्रत', parts.map(function (x) { return x.t; }).join(' · '), 'cal');
+    } catch (e) {}
+  });
+}
 function ensureTriggers() {
   const have = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
   if (have.indexOf('flightEve') < 0) ScriptApp.newTrigger('flightEve').timeBased().everyDays(1).atHour(18).create();
+  if (have.indexOf('hinduDigest') < 0) ScriptApp.newTrigger('hinduDigest').timeBased().everyHours(1).create();
   if (have.indexOf('dailyDigest') < 0) ScriptApp.newTrigger('dailyDigest').timeBased().everyDays(1).atHour(8).create();
 }

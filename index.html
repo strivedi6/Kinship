@@ -823,6 +823,15 @@ body.tv :focus{outline:.28vw solid var(--accent);outline-offset:.3vw}body.tv inp
 #minfo .mi-c{background:var(--card);border-radius:24px;padding:4px 14px}#minfo .mi-row{display:flex;align-items:center;gap:14px;padding:10px 0}#minfo .mi-row+.mi-row{border-top:.5px solid var(--sep,rgba(120,120,128,.25))}#minfo .mi-n{flex:1;font-size:19px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#minfo .mi-t{font-size:14px;color:var(--muted);white-space:nowrap}#minfo .mi-t b{font-weight:500;color:var(--ink);font-size:16px;margin-left:2px}#minfo .mi-empty{margin:26px 10px;color:var(--muted)}
 #msgs{overflow-x:hidden!important}#msgs .msg.me{touch-action:pan-y}
 #net{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:300;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;color:#fff;background:rgba(40,40,44,.92);box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap;animation:fadeIn .3s}#net.off{background:#c2410c}#net.sync{background:var(--accent)}body.tv #net{display:none}
+.hdchips{display:flex;gap:8px;overflow-x:auto;margin:10px 0 2px;padding-bottom:2px;-webkit-overflow-scrolling:touch}.hdchips::-webkit-scrollbar{display:none}.hdchips button{flex:none;border:0;border-radius:999px;padding:7px 14px;background:var(--fill3);font-size:14px;font-weight:600;color:var(--ink)}.hdchips button.on{background:var(--accent);color:var(--onacc)}
+.hd{margin:0 16px 12px;padding:16px 16px 14px;border-radius:22px;background:linear-gradient(180deg,#F5D79B,#E9BE78);color:#5B2511;font-size:18px;line-height:1.55;letter-spacing:0;overflow:hidden}
+.hd .hdt{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:15px}.hd .hdt button{border:0;border-radius:10px;padding:7px 12px;background:transparent;color:#7A4A25;font-weight:600}.hd .hdt button.on{background:rgba(120,70,10,.16);color:#4A1D0C}
+.hd .hdh{text-align:center;font-size:17px;margin:6px 0 10px}.hd .hdh b{color:#7A1F10}
+.hd .hl{margin:10px 0;padding:14px 12px;border-radius:14px;background:rgba(120,70,10,.12);text-align:center;color:#8E1F12}.hd .hl .big{font-size:20px;line-height:1.5}.hd .hl .sm{margin-top:8px;font-size:16px;color:#5B2511}.hd small{font-size:12px;opacity:.8}
+.hd .tl{margin-top:6px;font-size:16px}.hd .hdn{margin:14px 0 6px;font-size:15px;line-height:1.6;color:#6A3418}.hd .hdc{font-size:12px;color:#8A5A32}
+.hdk{display:flex;gap:14px;align-items:center;margin:0 16px 12px;padding:14px 16px;border-radius:18px;background:linear-gradient(180deg,#E3A24F,#D98F3A);color:#4A1608;cursor:pointer}.hdk span{font-size:40px}.hdk b{display:block;font-size:20px;color:#8E1F12;line-height:1.3}.hdk div div{font-size:15px;margin-top:2px}
+.hd.kt h3{text-align:center;color:#8E1F12;font-size:1.15em;margin:4px 0 2px}.hd.kt h4{text-align:center;color:#3F5A1C;font-weight:500;font-size:.82em;margin:0 0 14px}.hd.kt p{margin:0 0 .9em;line-height:1.8}
+.hdfs{display:flex;gap:6px;margin:0 8px}.hdfs button{border:0;border-radius:12px;padding:8px 14px;background:var(--fill3);font-weight:700;font-size:16px;color:var(--ink)}
 </style>
 <style>.thdot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px var(--card),0 0 0 1px var(--sep)}</style>
 <script>
@@ -992,7 +1001,7 @@ window.addEventListener('offline', () => { Net.set(true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && st.db && st.token && OB.q.length) sync().catch(() => {}); });
 setInterval(() => { if (OB.q.length && st.db && st.token && navigator.onLine !== false) sync().catch(() => {}); }, 20000);
 const normDb = d => { if (d){ d.messages = d.messages || []; d.wishes = d.wishes || []; } return d; };
-function useData(d){ normDb(d); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
+function useData(d){ setTimeout(() => { try { hdLoad(); } catch(e){} }, 0); normDb(d); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
 /* A session ended: clear the stored app shell and reload, so the newest version comes in with the next sign-in. */
 async function freshReload(){ try { if (window.caches){ const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('kinship-')).map(k => caches.delete(k))); } } catch(e){} location.reload(); }
 let syncing = null;
@@ -1220,9 +1229,77 @@ function upcomingCelebrations(){
     const d = e.yearly === '1' ? nextOcc(base) : pDate(base); if (d < t0) continue;
     out.push({ d, emoji: e.emoji || '📅', title: e.title, sub: e.kind === 'flight' ? '' : (e.note || ''), at: e.kind === 'flight' ? '' : e.at, dinner: e.kind === 'flight' ? '' : e.dinner, venue: e.venue, flight: e.kind === 'flight' ? e : null, eid: e.id, by: e.by });
   }
+  if (isHindu() && HD.txt) for (const r of HD.rows){
+    const d = pDate(r.d); if (d < t0) continue; const mt = HD.txt.ev[r.e]; if (!mt) continue;
+    out.push({ d, emoji:mt.e, title:mt.t, sub:'', hd:r.d + '|' + r.e, hdk:hdKind(r.e) });
+  }
   return out.sort((a, b) => a.d - b.d);
 }
-const upcoming = () => [...upcomingPeople(), ...upcomingCelebrations()].sort((a, b) => a.d - b.d);
+const upcoming = () => [...upcomingPeople(), ...upcomingCelebrations()].filter(x => x.hdk !== 'v').sort((a, b) => a.d - b.d);
+/* ---------- HINDU CALENDAR: only for people the admin has marked Hindu. Times are worked out for each person's own city. ---------- */
+const HD = { txt:null, rows:[], city:'', loading:false };
+const HD_CITIES = ['Dubai','Mumbai','Delhi','Ahmedabad','Bengaluru','Chennai','Kolkata','Hyderabad','Pune','Jaipur','Surat','Vadodara','Manila','London','New York','Los Angeles','Chicago','Houston','Toronto','Sydney','Melbourne','Auckland','Wellington','Singapore','Riyadh','Doha','Muscat','Kuwait City','Manama','Berlin','Paris','Madrid','Rome','Amsterdam','Dublin','Lisbon','Zurich','Johannesburg','Nairobi','Kuala Lumpur','Colombo','Kathmandu','Karachi','Dhaka','Tokyo','Hong Kong','Bangkok','Jakarta'];
+const HD_ALIAS = { 'abu dhabi':'Dubai', sharjah:'Dubai', ajman:'Dubai', 'ras al khaimah':'Dubai', bangalore:'Bengaluru', bombay:'Mumbai', 'navi mumbai':'Mumbai', thane:'Mumbai', gurgaon:'Delhi', gurugram:'Delhi', noida:'Delhi', 'new delhi':'Delhi', calcutta:'Kolkata', madras:'Chennai', baroda:'Vadodara', 'kuwait':'Kuwait City', 'nyc':'New York', 'brooklyn':'New York', 'new jersey':'New York', 'san francisco':'Los Angeles', 'mississauga':'Toronto', 'brampton':'Toronto', 'gandhinagar':'Ahmedabad', 'rajkot':'Ahmedabad', 'nagpur':'Mumbai', 'indore':'Mumbai' };
+const HD_COUNTRY = { 'India':'Delhi','United Arab Emirates':'Dubai','Philippines':'Manila','United Kingdom':'London','United States':'New York','Canada':'Toronto','Australia':'Sydney','New Zealand':'Auckland','Singapore':'Singapore','Saudi Arabia':'Riyadh','Qatar':'Doha','Oman':'Muscat','Kuwait':'Kuwait City','Bahrain':'Manama','Germany':'Berlin','France':'Paris','Spain':'Madrid','Italy':'Rome','Netherlands':'Amsterdam','Ireland':'Dublin','Portugal':'Lisbon','Switzerland':'Zurich','South Africa':'Johannesburg','Kenya':'Nairobi','Malaysia':'Kuala Lumpur','Sri Lanka':'Colombo','Nepal':'Kathmandu','Pakistan':'Karachi','Bangladesh':'Dhaka','Japan':'Tokyo','Hong Kong':'Hong Kong','Thailand':'Bangkok','Indonesia':'Jakarta' };
+const isHindu = () => { const m = st.db && st.db.me && M(st.db.me); return !!(m && m.religion === 'Hindu'); };
+function hdCityOf(m){
+  const c = String(m.city || '').trim().toLowerCase();
+  if (c){ const hit = HD_CITIES.find(x => x.toLowerCase() === c) || HD_ALIAS[c] || HD_CITIES.find(x => c.includes(x.toLowerCase())); if (hit) return hit; }
+  return HD_COUNTRY[m.country] || 'Dubai';
+}
+const hdSlug = c => c.toLowerCase().replace(/\W+/g, '-').replace(/^-|-$/g, '');
+async function hdLoad(){
+  if (!isHindu() || HD.loading) return; const city = hdCityOf(M(st.db.me));
+  if (HD.txt && HD.city === city) return;
+  HD.loading = true;
+  try {
+    const get = async (url, k) => { try { const r = await fetch(url, { cache:'no-cache' }); if (!r.ok) throw 0; const j = await r.json(); try { LS.set(k, j); } catch(e){} return j; } catch(e){ return LS.get(k); } };
+    const [t, c] = await Promise.all([get(HD_BASE + 'text.json', 'hd_txt'), get(HD_BASE + hdSlug(city) + '.json', 'hd_c_' + hdSlug(city))]);
+    if (t && c){ HD.txt = t; HD.rows = c.r || []; HD.tz = c.tz; HD.city = city; render(); }
+  } finally { HD.loading = false; }
+}
+const HD_BASE = 'hindu/';
+const HD_VRAT = /^(ek_|sankashti|vinayaka|purnima_|amavasya|pradosh|masik_)/;
+const hdKind = id => HD_VRAT.test(id) ? 'v' : 'f';
+const HMON = ['जनवरी','फरवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितम्बर','अक्टूबर','नवम्बर','दिसम्बर'];
+const HWD = ['रविवार','सोमवार','मंगलवार','बुधवार','बृहस्पतिवार','शुक्रवार','शनिवार'];
+const HD_TITHI = { ek_:'एकादशी', sankashti:'चतुर्थी', vinayaka:'चतुर्थी', purnima_:'पूर्णिमा', amavasya:'अमावस्या', pradosh:'त्रयोदशी', masik_:'चतुर्दशी', vasant_panchami:'पंचमी', mahashivaratri:'चतुर्दशी', holika_dahan:'पूर्णिमा', gudi_padwa:'प्रतिपदा', ram_navami:'नवमी', hanuman_jayanti:'पूर्णिमा', akshaya_tritiya:'तृतीया', rath_yatra:'द्वितीया', guru_purnima:'पूर्णिमा', naga_panchami:'पंचमी', raksha_bandhan:'पूर्णिमा', janmashtami:'अष्टमी', ganesh_chaturthi:'चतुर्थी', anant_chaturdashi:'चतुर्दशी', navratri:'प्रतिपदा', durga_ashtami:'अष्टमी', maha_navami:'नवमी', dussehra:'दशमी', karwa_chauth:'चतुर्थी', dhanteras:'त्रयोदशी', choti_diwali:'चतुर्दशी', diwali:'अमावस्या', govardhan:'प्रतिपदा', bhai_dooj:'द्वितीया' };
+const hdTithi = id => { const k = Object.keys(HD_TITHI).find(x => id === x || (x.endsWith('_') || x === 'sankashti' || x === 'amavasya' || x === 'pradosh') && id.startsWith(x)); return k ? HD_TITHI[k] : ''; };
+const hdP = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone:HD.tz, hourCycle:'h23', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric' }).formatToParts(new Date(ms * 60000)).map(x => [x.type, x.value])); p.h = Number(p.hour) % 24; return p; };
+const hdKey = p => p.year + '-' + pad(p.month) + '-' + pad(p.day);
+const hdT = ms => { const p = hdP(ms), mm = pad(p.minute); return LS.get('hd24') ? pad(p.h) + ':' + mm : pad(p.h % 12 || 12) + ':' + mm + ' ' + (p.h < 12 ? 'ए एम' : 'पी एम'); };
+const hdD = ms => { const p = hdP(ms); return HMON[p.month - 1] + ' ' + pad(p.day) + ', ' + p.year; };
+const hdWd = ds => HWD[pDate(ds).getDay()];
+const hdRow = key => { const [d, e] = String(key).split('|'); return HD.rows.find(r => r.d === d && r.e === e); };
+function hinduSheet(key){
+  const r = hdRow(key), m = r && HD.txt && HD.txt.ev[r.e]; if (!r || !m) return;
+  const tn = hdTithi(r.e), t = r.t || [], d0 = pDate(r.d), hl = [];
+  const onDay = ms => hdKey(hdP(ms)) === r.d, tm = ms => hdT(ms) + (onDay(ms) ? '' : ' <small>(' + HMON[hdP(ms).month - 1] + ' ' + pad(hdP(ms).day) + ')</small>');
+  let lines = '';
+  if (r.e.startsWith('ek_') && t.length >= 3){
+    const pd = hdD(t[0]);
+    hl.push(`<div class="hl"><div>${esc(pd)} को, पारण (व्रत तोड़ने का) समय -<br><b class="big">${hdT(t[0])} से ${hdT(t[1])}</b></div><div class="sm">पारण तिथि के दिन द्वादशी समाप्त होने का समय - ${hdT(t[2])}</div></div>`);
+  } else for (const w of m.w || []){
+    const a = w[1].map(i => t[i]).filter(Boolean); if (!a.length) continue;
+    const same = a.length < 2 || hdKey(hdP(a[0])) === hdKey(hdP(a[1])), off = same && !onDay(a[0]) ? `<div class="sm">${hdD(a[0])}</div>` : '';
+    const one = x => same ? hdT(x) : tm(x);
+    hl.push(`<div class="hl"><div>${esc(w[0])} -<br><b class="big">${a.length > 1 ? one(a[0]) + ' से ' + one(a[1]) : one(a[0])}</b>${off}</div></div>`);
+  }
+  if (r.ts) lines = `<div class="tl">${tn ? tn + ' ' : ''}तिथि प्रारम्भ - ${hdD(r.ts)} को ${hdT(r.ts)} बजे</div><div class="tl">${tn ? tn + ' ' : ''}तिथि समाप्त - ${hdD(r.te)} को ${hdT(r.te)} बजे</div>`;
+  const kt = m.k && HD.txt.kt[m.k];
+  openSheet(() => `<div class="sh"><h2>${esc(m.e)} ${esc(m.t)}</h2><button class="x" onclick="closeSheet()">×</button></div>
+  <div class="hd"><div class="hdt"><span>🕐</span><button class="${LS.get('hd24') ? '' : 'on'}" onclick="LS.set('hd24',0);hinduSheet('${key}')">12 घण्टा</button><button class="${LS.get('hd24') ? 'on' : ''}" onclick="LS.set('hd24',1);hinduSheet('${key}')">24 घण्टा</button></div>
+  <div class="hdh">${esc(m.t)} <b>${hdWd(r.d)}, ${HMON[d0.getMonth()]} ${d0.getDate()}, ${d0.getFullYear()}</b> को</div>${hl.join('')}${lines}
+  <p class="hdn">${esc(m.d)}</p><div class="hdc">समय ${esc(HD.city)} के अनुसार</div></div>
+  ${kt ? `<div class="hdk" onclick="kathaSheet('${key}')"><span>📖</span><div><b>${esc(kt.t.replace(/ कथा.*$/, '') + ' कथा')}</b><div>${esc(kt.s)}</div></div></div>` : ''}`);
+}
+function kathaSheet(key){
+  const r = hdRow(key), m = r && HD.txt.ev[r.e], kt = m && HD.txt.kt[m.k]; if (!kt) return;
+  const fs = LS.get('hdfs') || 20;
+  openSheet(() => `<div class="sh"><button class="x" style="margin-right:auto" onclick="hinduSheet('${key}')">‹</button><div class="hdfs"><button onclick="LS.set('hdfs',Math.max(16,(LS.get('hdfs')||20)-2));kathaSheet('${key}')">अ−</button><button onclick="LS.set('hdfs',Math.min(32,(LS.get('hdfs')||20)+2));kathaSheet('${key}')">अ+</button></div><button class="x" onclick="closeSheet()">×</button></div>
+  <div class="hd kt" style="font-size:${fs}px"><h3>${esc(kt.t)}</h3><h4>${esc(kt.s)}</h4>${kt.p.map(x => `<p>${esc(x)}</p>`).join('')}</div>`);
+}
+
 const inDays = d => { const n = Math.round((d - pDate(today())) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + n + ' days'; };
 /* day, dawn, dusk or night where they live */
 function skyOf(tz){ let h = 12; try { h = Number(new Intl.DateTimeFormat('en-GB', { hour:'numeric', hourCycle:'h23', timeZone:tz }).format(new Date())); } catch(e){} return h >= 19 || h < 5 ? 'night' : h < 7 ? 'dawn' : h < 17 ? 'day' : 'dusk'; }
@@ -1271,7 +1348,7 @@ function evRow(e){
     if (e.sub) bits.push(e.sub);
     sub = bits.join(' · ');
   }
-  const click = e.eid ? `onclick="eventSheet('${e.eid}')"` : e.mid ? `onclick="profileSheet('${e.mid}')"` : '';
+  const click = e.hd ? `onclick="hinduSheet('${e.hd}')"` : e.eid ? `onclick="eventSheet('${e.eid}')"` : e.mid ? `onclick="profileSheet('${e.mid}')"` : '';
   return `<div class="ev" ${click}><div class="d"><small>${MON[e.d.getMonth()]}</small>${e.d.getDate()}</div><div class="grow"><div class="b">${esc(e.title)}</div><div class="small muted">${esc(sub)}</div></div></div>`;
 }
 
@@ -2269,11 +2346,14 @@ function redeemWish(id){ const w = st.db.wishes.find(x => x.id === id), kid = is
 
 /* ---------- CALENDAR ---------- */
 function vCal(){
-  const seg = st.calSeg === 'cele' ? 'cele' : 'people', up = seg === 'people' ? upcomingPeople() : upcomingCelebrations(), g = {};
+  const seg = st.calSeg === 'cele' ? 'cele' : 'people', hdOn = seg === 'cele' && isHindu() && HD.txt, hf = st.hdSeg || 'all';
+  let up = seg === 'people' ? upcomingPeople() : upcomingCelebrations(); const g = {};
+  if (hdOn && hf !== 'all') up = up.filter(x => hf === 'fam' ? !x.hd : hf === 'fest' ? x.hdk === 'f' : x.hdk === 'v');
   for (const e of up) (g[e.d.getFullYear() + '-' + pad(e.d.getMonth())] ||= []).push(e);
   const months = `<div class="calgrid">` + Object.keys(g).sort().map(k => `<div class="mblock"><div class="sec"><h2>${MON[g[k][0].d.getMonth()]} ${g[k][0].d.getFullYear()}</h2></div><div class="card">${g[k].map(evRow).join('')}</div></div>`).join('') + `</div>`;
   return topBar('Family dates', 'Birthdays, anniversaries and celebrations') +
     `<div class="calbar"><div class="seg">${[['people', 'Birthdays & anniversaries'], ['cele', 'Celebrations']].map(([k, l]) => `<button class="${seg === k ? 'on' : ''}" onclick="st.calSeg='${k}';Motion.enter=true;Motion.haptic();render()">${l}</button>`).join('')}</div>` +
+    (hdOn ? `<div class="hdchips">${[['all', 'All'], ['fest', 'Hindu festivals'], ['vrat', 'Vrat & tithi'], ['fam', 'Family']].map(([k, l]) => `<button class="${hf === k ? 'on' : ''}" onclick="st.hdSeg='${k}';Motion.haptic();render()">${l}</button>`).join('')}</div>` : '') +
     (seg === 'cele' && !isKid(me()) ? `<div class="row calacts"><button class="btn sm grow" onclick="eventForm()">+ Date</button><button class="btn sm line grow" onclick="flightForm()">✈️ Flight</button>${isAdmin() ? `<button class="btn sm line grow" onclick="festSheet()">Celebrations</button>` : ''}</div>` : '') + '</div>' +
     (up.length ? months : `<div class="card empty">${seg === 'people' ? 'Birthdays and anniversaries appear here when people add them to their profile.' : 'No celebrations yet. Add a family date or choose celebrations.'}</div>`);
 }
@@ -2540,6 +2620,7 @@ function memberForm(id, preset){
   <div class="two"><div><label>Father</label>${sel('fatherId', m.fatherId, others)}</div><div><label>Mother</label>${sel('motherId', m.motherId, others)}</div></div>
   <div class="two"><div><label>Married to</label>${sel('spouseId', sp ? sp.id : '', others)}</div><div><label>Wedding date</label><input type="date" name="anniv" value="${esc(m.anniv || (sp && sp.anniv) || '')}"></div></div>
   ${id !== st.db.me ? `<label class="check"><input type="checkbox" name="passed" ${m.passed ? 'checked' : ''}>Has passed away (kept in the tree, in loving memory)</label>` : ''}
+  ${isAdmin() ? `<label>Religion (private: only you as admin see this)</label><select name="religion"><option value="">Not set</option>${['Hindu','Muslim','Christian','Sikh','Jain','Buddhist','Other'].map(r => `<option ${m.religion === r ? 'selected' : ''}>${r}</option>`).join('')}</select><p class="small muted" style="margin:4px 16px 0">Hindu members see the Hindu calendar, in Hindi, and get a morning notification on festival and vrat days.</p>` : ''}
   ${id && id !== st.db.me && isAdmin() ? `<label class="check"><input type="checkbox" name="viewOnly" ${m.viewOnly === '1' ? 'checked' : ''}>View only: can look around but can't post, chat, add or change anything</label>` : ''}
   <h3 style="margin-top:20px">Fun facts</h3><p class="small muted" style="margin:4px 0 0">Shown to cousins and used in the family quiz.</p>
   <div class="two"><div><label>Favourite food</label><input type="text" name="favFood" maxlength="40" value="${esc(m.favFood || '')}"></div><div><label>Favourite colour</label><input type="text" name="favColor" maxlength="30" value="${esc(m.favColor || '')}"></div></div>
@@ -2554,6 +2635,7 @@ function submitMember(ev, id){
   const row = { name:g('name'), nick:g('nick'), gender:g('gender'), birth:g('birth'), country:g('country'), city:g('city'), fatherId:g('fatherId'), motherId:g('motherId'), spouseId:g('spouseId'), anniv:g('anniv'), favFood:g('favFood'), favColor:g('favColor'), hobby:g('hobby'), askMe:g('askMe'), about:g('about') };
   if (!id || M(id).role !== 'admin') row.role = roleFor(row.birth);
   if (id !== st.db.me) row.passed = f.get('passed') ? '1' : '';
+  if (isAdmin()) row.religion = g('religion');
   if (id && id !== st.db.me && isAdmin()) row.viewOnly = f.get('viewOnly') ? '1' : '';
   if (pendingAvatar) row.avatar = pendingAvatar;
   if (id === st.db.me) row.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; else if (!id || !M(id).claimed) row.tz = (cInfo(row.country) || [])[2] || '';
