@@ -775,6 +775,21 @@ html,body{overflow:hidden}
 .tk-ppl{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}.tk-ppl>div{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .tk-bot{text-align:center}.tk-ppl{justify-content:center}.tk-note{text-align:center;margin-top:14px;font-size:14px;line-height:19px;color:var(--muted);white-space:pre-wrap}
 .bday.evt{background:linear-gradient(135deg,#0A84FF,#5E5CE6);color:#fff}.bday.evt.fl{background:linear-gradient(135deg,#0A84FF,#30B0C7)}.bday.evt .ey,.bday.evt .bd-sub{color:rgba(255,255,255,.92)}.bday.evt .bd-nm{color:#fff}
+.bday.fltile{--navy:#0B2E6B;color:var(--navy);padding:16px 18px 16px;border-radius:26px;background:linear-gradient(160deg,#5AAEF9 0%,#A9D4FB 55%,#FBDCC2 100%);box-shadow:0 8px 24px rgba(40,110,200,.22)}
+.bday.fltile.fl-air{background:linear-gradient(175deg,#2D7CE4 0%,#67AEF4 55%,#C4E0FB 100%)}
+.bday.fltile.fl-done{background:linear-gradient(160deg,#FFB48A 0%,#FFD9B8 50%,#BFD9FB 100%)}
+.fltile .fl-cl{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 140px 38px at 12% 104%,rgba(255,255,255,.85),transparent 70%),radial-gradient(ellipse 190px 46px at 70% 108%,rgba(255,255,255,.9),transparent 70%),radial-gradient(ellipse 90px 26px at 96% 18%,rgba(255,255,255,.45),transparent 70%)}
+.fltile>*{position:relative}.fltile .fl-cl{position:absolute}
+.fl-pill{display:inline-flex;align-items:center;gap:8px;padding:4px 14px 4px 5px;border-radius:999px;background:rgba(255,255,255,.72);font-size:12.5px;font-weight:700;letter-spacing:.16em}
+.fl-pill svg{box-sizing:content-box;padding:6px;border-radius:50%;background:linear-gradient(#2F7FE6,#0B4FB5);color:#fff}.fl-done .fl-pill svg{background:linear-gradient(#34C759,#1E9E45)}
+.fl-title{margin:12px 0 4px;font-size:27px;line-height:1.05;font-weight:800;letter-spacing:-.02em;color:var(--navy)}.fl-title span{font-weight:700;opacity:.8}
+.fl-big{font-size:21px;font-weight:700;margin-top:6px}.fl-big.sm{font-size:16px;font-weight:600;opacity:.9}
+.fl-trk{display:block;width:100%;height:auto;margin-top:4px;overflow:visible}.fl-rest{fill:none;stroke:rgba(255,255,255,.85);stroke-width:2.5;stroke-dasharray:1 7;stroke-linecap:round}.fl-done{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round}.fl-dot{fill:#fff;stroke:var(--navy);stroke-width:2}.fl-pl{fill:var(--navy);filter:drop-shadow(0 3px 4px rgba(11,46,107,.35));animation:flb 3.2s ease-in-out infinite;transform-box:fill-box}@keyframes flb{50%{transform:translateY(-1.5px)}}
+.fl-ends{display:flex;justify-content:space-between;align-items:flex-start;margin-top:-2px}.fl-ends b{display:block;font-size:17px}.fl-ends small{font-size:13px;opacity:.85}.fl-ends .r{text-align:right}.fl-eta{align-self:center;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.72);font-weight:700;font-size:13.5px}
+.fl-wel{margin-top:10px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.72);font-size:17px;font-weight:700;line-height:1.25}.fl-wel small{display:block;margin-top:2px;font-size:13.5px;font-weight:500;opacity:.8}
+.fl-ppl{display:flex;margin-top:14px}.fl-ppl .av{box-shadow:0 0 0 3px #fff}
+@media (prefers-reduced-motion:reduce){.fl-pl{animation:none}}
+
 /* equal breathing room: first and last rows sit exactly as far from the card edge as the sides do */
 .card>.ev:first-child,.card>.row:first-child{padding-top:0!important}.card>.ev:last-child,.card>.row:last-child{padding-bottom:0!important}
 .tflow{animation:tflow 1s linear infinite}@keyframes tflow{to{stroke-dashoffset:-18}}.tdot{filter:drop-shadow(0 0 4px #0088FF)}@media(prefers-reduced-motion:reduce){.tflow{animation:none}.tdot{display:none}}
@@ -2021,6 +2036,7 @@ function todayTiles(){
   for (const f of festToday()) out.push(`<button class="bday fest" data-fx="${fxOf(f[0])}" style="--g:linear-gradient(135deg,${f[4]})" onclick="wishPick('f','${f[0]}')"><div class="bd-in"><span class="ey">${ICO_STAR} Today</span><div class="row" style="gap:12px;margin-top:6px"><div class="grow"><div class="bd-nm">Happy ${esc(f[1])}!</div><div class="bd-sub">From our family to yours</div></div></div><p class="bd-note">Tap to send your wishes to the family.</p></div>${circle('f' + f[0])}</button>`);
   const t = today(), md2 = t.slice(5);
   for (const e of st.db.events){
+    if (e.kind === 'flight' && e.dep && e.arr){ if (flightShown(e)) out.push(flightTile(e, ids(e.with).map(i => M(i)).filter(Boolean))); continue; }
     const base = e.at ? ymd(new Date(e.at)) : e.date; if (!base) continue;
     if (e.yearly === '1' ? base.slice(5) !== md2 : base !== t) continue;
     const fl = e.kind === 'flight', who = ids(e.with).map(i => M(i)).filter(Boolean);
@@ -2028,6 +2044,29 @@ function todayTiles(){
     out.push(`<button class="bday evt ${fl ? 'fl' : ''}" onclick="eventSheet('${e.id}')"><div class="bd-in"><span class="ey">${fl ? 'Flight today' : '📅 Today'}</span><div class="row" style="gap:12px;margin-top:8px"><div class="grow"><div class="bd-nm">${fl ? '' : esc(e.emoji || '') + ' '}${esc(e.title)}</div>${sub ? `<div class="bd-sub">${esc(sub)}</div>` : ''}</div>${fl && who.length ? `<div class="tk-ppl" style="margin:0;gap:0">${who.slice(0, 4).map((m, i) => `<div style="margin-left:${i ? -10 : 0}px">${av(m, 36)}</div>`).join('')}</div>` : ''}</div></div></button>`);
   }
   return out.join('');
+}
+
+/* ---------- flight tile: take-off time before the flight, a live plane in the air, then the landing and a welcome ---------- */
+const PLANE = 'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z';
+const flState = e => { const n = Date.now(), d = Date.parse(e.dep), a = Date.parse(e.arr); return n < d ? 'before' : n < a ? 'air' : 'done'; };
+function flightShown(e){ const n = Date.now(), d = Date.parse(e.dep), a = Date.parse(e.arr); if (isNaN(d) || isNaN(a)) return false; return (n >= d && n < a + 18 * 36e5) || ymd(new Date(d)) === today(); }
+const hm = ms => { const m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? h + 'h ' + (m % 60) + 'm' : m + 'm'; };
+function flTrack(p){
+  const P0 = [14, 62], P1 = [160, -16], P2 = [306, 62], q = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const A = q(P0, P1, p), B = q(P1, P2, p), C = q(A, B, p), ang = Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI;
+  return `<svg class="fl-trk" viewBox="0 0 320 76" aria-hidden="true"><path d="M${P0} Q${P1} ${P2}" class="fl-rest"/><path d="M${P0} Q${A} ${C}" class="fl-done"/><circle cx="${P0[0]}" cy="${P0[1]}" r="5" class="fl-dot"/><circle cx="${P2[0]}" cy="${P2[1]}" r="5" class="fl-dot"/><g transform="translate(${C[0].toFixed(1)} ${C[1].toFixed(1)}) rotate(${(ang + 90).toFixed(1)})"><g class="fl-pl"><path d="${PLANE}" transform="translate(-14 -14) scale(1.17)"/></g></g></svg>`;
+}
+function flightTile(e, who){
+  const s = flState(e), n = Date.now(), d = Date.parse(e.dep), a = Date.parse(e.arr), p = Math.min(1, Math.max(0, (n - d) / (a - d)));
+  const fc = e.fromCode || String(e.fromCity || '').slice(0, 3).toUpperCase(), tc = e.toCode || String(e.toCity || '').slice(0, 3).toUpperCase();
+  const names = who.map(first), nm = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] || '', mineTrip = who.some(m => m.id === st.db.me);
+  const pill = { before:'FLIGHT TODAY', air:'IN THE AIR', done:'LANDED' }[s], ic = s === 'done' ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="transform:rotate(${s === 'before' ? 45 : 90}deg)"><path d="${PLANE}"/></svg>`;
+  const title = s === 'done' ? 'Landed in ' + esc(e.toCity) : esc(e.fromCity) + ' <span>to</span> ' + esc(e.toCity);
+  let mid = '';
+  if (s === 'before') mid = `<div class="fl-big">Takes off ${tmFmt(e.dep, e.fromTz)}</div>`;
+  else if (s === 'air') mid = `<div class="fl-live">${flTrack(p)}<div class="fl-ends"><div><b>${esc(fc)}</b><small>${tmFmt(e.dep, e.fromTz)}</small></div><div class="fl-eta">Lands in ${hm(a - n)}</div><div class="r"><b>${esc(tc)}</b><small>${tmFmt(e.arr, e.toTz)}</small></div></div></div>`;
+  else mid = `<div class="fl-big sm">Touched down at ${tmFmt(e.arr, e.toTz)}</div><div class="fl-wel">${mineTrip ? `Welcome to ${esc(e.toCity)}${nm ? ', ' + esc(nm) : ''}! 🎉<small>We hope you had a smooth flight.</small>` : `${esc(nm || 'They')} ${who.length > 1 ? 'have' : 'has'} arrived safely ✈️<small>Send them a welcome!</small>`}</div>`;
+  return `<button class="bday fltile fl-${s}" data-fid="${e.id}" onclick="eventSheet('${e.id}')"><div class="fl-cl"></div><div class="fl-pill">${ic}<span>${pill}</span></div><div class="fl-title">${title}</div>${mid}${who.length ? `<div class="fl-ppl">${who.slice(0, 5).map((m, i) => `<div style="margin-left:${i ? -12 : 0}px">${av(m, 40)}</div>`).join('')}</div>` : ''}</button>`;
 }
 /* ---------- FX: canvas animations (same engine as the DXBAIPI app) ---------- */
 const FX = (() => {
@@ -2647,7 +2686,7 @@ function submitFlight(ev, id){
   if (new Date(arr) <= new Date(dep)){ toast('Arrival must be after departure'); return false; }
   closeSheet();
   save('Events', { ...(id ? { id } : {}), kind:'flight', emoji:'✈️', title: g('fcity') + ' to ' + g('tcity'), date: g('fdate'), at: dep, yearly:'0', dinner:'', venue:'', invited:'',
-    dep, arr, fromCode:g('fcode').toUpperCase(), fromCity:g('fcity'), fromTz:g('ftz'), fromTerm:g('fterm'), toCode:g('tcode').toUpperCase(), toCity:g('tcity'), toTz:g('ttz'), toTerm:g('tterm'), flightNo:g('flightNo'), with:f.getAll('with').join(','), note:g('note') }).catch(() => {}); return false;
+    dep, arr, fromCode:g('fcode').toUpperCase(), fromCity:g('fcity'), fromTz:g('ftz'), fromTerm:g('fterm'), toCode:g('tcode').toUpperCase(), toCity:g('tcity'), toTz:g('ttz'), toTerm:g('tterm'), flightNo:g('flightNo'), toCountry:(COUNTRIES.find(c => c[2] === g('ttz')) || [])[0] || '', with:f.getAll('with').join(','), note:g('note') }).catch(() => {}); return false;
 }
 function eventForm(id){
   const e = id ? st.db.events.find(x => x.id === id) : { emoji:'🎉' }; if (e.kind === 'flight') return flightForm(id);

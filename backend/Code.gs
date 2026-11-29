@@ -15,7 +15,7 @@ const SCHEMA = {
   Posts: ['id','by','text','photo','ts','tags','video'],
   Comments: ['id','postId','by','text','ts','tags'],
   Reactions: ['id','postId','by','emoji','ts'],
-  Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo'],
+  Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo','toCountry'],
   Habits: ['id','by','title','emoji','points','who','days','active','ts'],
   Logs: ['id','habitId','memberId','date','points','by','ts'],
   Rewards: ['id','by','title','emoji','cost','who','active','ts'],
@@ -304,6 +304,7 @@ function cleanEvent(r, old) {
   ['dep', 'arr'].forEach(function (k) { r[k] = r.kind && !isNaN(Date.parse(r[k] || '')) ? String(r[k]) : ''; });
   ['fromTz', 'toTz'].forEach(function (k) { r[k] = /^[A-Za-z_]+(\/[A-Za-z_+\-0-9]+)*$/.test(r[k] || '') ? String(r[k]) : ''; });
   ['fromCode', 'toCode'].forEach(function (k) { r[k] = String(r[k] || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
+  r.toCountry = r.kind ? String(r.toCountry || '').slice(0, 40) : '';
   ['fromCity', 'toCity', 'fromTerm', 'toTerm', 'flightNo'].forEach(function (k) { r[k] = String(r[k] || '').slice(0, 40); });
   // Answers belong to the people who gave them: keep them, drop those of anyone no longer invited.
   let a = {}; try { a = JSON.parse(old && old.rsvp || '{}') || {}; } catch (e) {}
@@ -753,6 +754,40 @@ function flightEve() {
     });
 }
 
+/* Flight watch (every 10 minutes): "Safe flight" to the people flying once the plane has taken off, and when it has landed
+   "Welcome to <city>" to them plus a "has arrived" note to the family who live in the arrival country. Each notice goes once per flight time. */
+function flightWatch() {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    const now = Date.now(), props = PropertiesService.getScriptProperties();
+    const flights = readAll('Events').filter(function (e) { return e.kind === 'flight' && e.dep && e.arr && e.with; });
+    try { props.getKeys().forEach(function (k) { const p = k.split('|'); if (p[0] === 'fl' && Number(p[1]) < now - 3 * 864e5) props.deleteProperty(k); }); } catch (x) {}
+    const MIN = 60000, HR = 36e5;
+    flightsDue(flights, now).forEach(function (e) {
+      const d = Date.parse(e.dep), a = Date.parse(e.arr), members = readAll('Members'), trav = String(e.with).split(',').map(function (id) { return members.filter(function (m) { return m.id === id; })[0]; }).filter(Boolean);
+      if (!trav.length) return;
+      const tIds = trav.map(function (m) { return m.id; }), names = joinNames(trav.map(shortName));
+      const f = function (iso, tz) { try { return Utilities.formatDate(new Date(iso), tz || 'Asia/Dubai', 'h:mm a'); } catch (x) { return ''; } };
+      const kd = 'fl|' + d + '|d|' + e.id, ka = 'fl|' + a + '|a|' + e.id;
+      if (now >= d && now <= d + 90 * MIN && !props.getProperty(kd)) {
+        props.setProperty(kd, '1');
+        push(tIds, 'Safe flight! ✈️', (e.fromCity || 'Takeoff') + ' → ' + (e.toCity || 'your destination') + '. Lands at ' + f(e.arr, e.toTz) + ' local time. Have a lovely journey.', 'home');
+      }
+      if (now >= a && now <= a + 4 * HR && !props.getProperty(ka)) {
+        props.setProperty(ka, '1');
+        const city = e.toCity || 'your destination';
+        push(tIds, 'Welcome to ' + city + '! 🎉', 'You have landed safely. We hope you had a smooth flight. Enjoy your time here.', 'home');
+        const fam = members.filter(function (m) {
+          return m.pinHash && !m.passed && tIds.indexOf(m.id) < 0 && ((e.toCountry && m.country === e.toCountry) || (!e.toCountry && m.tz && m.tz === e.toTz));
+        }).map(function (m) { return m.id; });
+        if (fam.length) push(fam, names + (trav.length > 1 ? ' have' : ' has') + ' arrived in ' + city + ' ✈️', 'Landed safely at ' + f(e.arr, e.toTz) + (e.flightNo ? ' · ' + e.flightNo : '') + '. Send them a welcome!', 'home');
+      }
+    });
+  } finally { try { lock.releaseLock(); } catch (x) {} }
+}
+function flightsDue(flights, now) { return flights.filter(function (e) { const d = Date.parse(e.dep), a = Date.parse(e.arr); return (now >= d && now <= d + 90 * 60000) || (now >= a && now <= a + 4 * 36e5); }); }
+function joinNames(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+
 /* ---------- Hindu calendar notices: a morning message (from 7:00 where they live) on festival and vrat days, only to people the admin marked Hindu ---------- */
 const HD_BASE = 'https://strivedi6.github.io/Kinship/hindu/';
 const HD_CITIES = ['Dubai','Mumbai','Delhi','Ahmedabad','Bengaluru','Chennai','Kolkata','Hyderabad','Pune','Jaipur','Surat','Vadodara','Manila','London','New York','Los Angeles','Chicago','Houston','Toronto','Sydney','Melbourne','Auckland','Wellington','Singapore','Riyadh','Doha','Muscat','Kuwait City','Manama','Berlin','Paris','Madrid','Rome','Amsterdam','Dublin','Lisbon','Zurich','Johannesburg','Nairobi','Kuala Lumpur','Colombo','Kathmandu','Karachi','Dhaka','Tokyo','Hong Kong','Bangkok','Jakarta'];
@@ -803,6 +838,7 @@ function hinduRun() {
 function ensureTriggers() {
   const have = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
   if (have.indexOf('flightEve') < 0) ScriptApp.newTrigger('flightEve').timeBased().everyDays(1).atHour(18).create();
+  if (have.indexOf('flightWatch') < 0) ScriptApp.newTrigger('flightWatch').timeBased().everyMinutes(10).create();
   if (have.indexOf('hinduDigest') < 0) ScriptApp.newTrigger('hinduDigest').timeBased().everyHours(1).create();
   if (have.indexOf('dailyDigest') < 0) ScriptApp.newTrigger('dailyDigest').timeBased().everyDays(1).atHour(8).create();
 }
