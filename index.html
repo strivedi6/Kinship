@@ -1004,7 +1004,7 @@ window.addEventListener('offline', () => { Net.set(true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && st.db && st.token && OB.q.length) sync().catch(() => {}); });
 setInterval(() => { if (OB.q.length && st.db && st.token && navigator.onLine !== false) sync().catch(() => {}); }, 20000);
 const normDb = d => { if (d){ d.messages = d.messages || []; d.wishes = d.wishes || []; } return d; };
-function useData(d){ setTimeout(() => { try { hdLoad(); } catch(e){} }, 0); normDb(d); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
+function useData(d){ normDb(d); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); hdWarm(); setTimeout(() => { try { hdLoad(); } catch(e){} }, 0); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
 /* A session ended: clear the stored app shell and reload, so the newest version comes in with the next sign-in. */
 async function freshReload(){ try { if (window.caches){ const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('kinship-')).map(k => caches.delete(k))); } } catch(e){} location.reload(); }
 let syncing = null;
@@ -1251,14 +1251,19 @@ function hdCityOf(m){
   return HD_COUNTRY[m.country] || 'Dubai';
 }
 const hdSlug = c => c.toLowerCase().replace(/\W+/g, '-').replace(/^-|-$/g, '');
+function hdWarm(){   // from the copy saved on this phone, at once, before anything is drawn
+  try {
+    if (!isHindu()) return; const city = hdCityOf(M(st.db.me)), t = LS.get('hd_txt'), c = LS.get('hd_c_' + hdSlug(city));
+    if (t && c){ HD.txt = t; HD.rows = c.r || []; HD.tz = c.tz; HD.city = city; HD.sig = (t.ev ? 1 : 0) + ':' + (c.r || []).length; }
+  } catch(e){}
+}
 async function hdLoad(){
   if (!isHindu() || HD.loading) return; const city = hdCityOf(M(st.db.me));
-  if (HD.txt && HD.city === city) return;
   HD.loading = true;
   try {
     const get = async (url, k) => { try { const r = await fetch(url, { cache:'no-cache' }); if (!r.ok) throw 0; const j = await r.json(); try { LS.set(k, j); } catch(e){} return j; } catch(e){ return LS.get(k); } };
     const [t, c] = await Promise.all([get(HD_BASE + 'text.json', 'hd_txt'), get(HD_BASE + hdSlug(city) + '.json', 'hd_c_' + hdSlug(city))]);
-    if (t && c){ HD.txt = t; HD.rows = c.r || []; HD.tz = c.tz; HD.city = city; render(); }
+    if (t && c){ const sig = JSON.stringify(t).length + ':' + JSON.stringify(c).length, changed = sig !== HD.sig2 || HD.city !== city || !HD.txt; HD.txt = t; HD.rows = c.r || []; HD.tz = c.tz; HD.city = city; HD.sig2 = sig; if (changed) render(); }
   } finally { HD.loading = false; }
 }
 const HD_BASE = 'hindu/';
@@ -2924,6 +2929,7 @@ if (TV_ON){
   st.token = LS.get('token');
   if (!st.token){ warmLogin(); render(); return; }
   st.db = normDb(LS.get('db') || await DbMirror.get());
+  hdWarm(); setTimeout(() => { try { hdLoad(); } catch(e){} }, 0);      // the Hindu calendar is ready from the saved copy; refreshed quietly
   Net.draw(); if (!navigator.onLine) Net.set(true);
   if (st.db){ render(); if (!TV_ON){ tryGo(); setTimeout(maybeCelebrate, 600); } }                       // saved data first: the app opens at once
   else $('#app').innerHTML = `<div class="splash"><img src="icon-192.png" alt=""><div>Opening ${esc(CONFIG.APP_NAME)}…</div></div>`;
