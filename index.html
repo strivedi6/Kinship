@@ -1095,7 +1095,7 @@ const colorOf = id => AVP[hue(id) % AVP.length];
 function av(m, size = 44){
   if (!m) return '';
   const cls = 'av' + (m.passed ? ' passed' : '');
-  if (m.avVideo && m.avatar && size >= 40) return `<span class="${cls} avv" style="width:${size}px;height:${size}px"><img src="${esc(m.avatar)}" alt=""><video data-vid="${esc(m.avVideo)}" muted loop playsinline preload="none"></video></span>`;
+  if (m.avVideo && m.avatar && size >= 28) return `<span class="${cls} avv" style="width:${size}px;height:${size}px"><img src="${esc(m.avatar)}" alt=""><video data-vid="${esc(m.avVideo)}" muted loop playsinline preload="none"></video></span>`;
   if (m.avatar) return `<img class="${cls}" src="${esc(m.avatar)}" style="width:${size}px;height:${size}px" alt="">`;
   const ini = String(m.name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
   return `<span class="${cls}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px;background:linear-gradient(color-mix(in srgb,${colorOf(m.id || m.name)} 62%,#fff),${colorOf(m.id || m.name)})">${esc(ini)}</span>`;
