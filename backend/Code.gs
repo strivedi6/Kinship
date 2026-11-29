@@ -86,6 +86,7 @@ function route(q) {
   switch (q.action) {
     case 'sync':
       if (me.role === 'admin' && /^https:\/\//.test(String(q.appUrl || '')) && setting('appUrl') !== q.appUrl) setSetting('appUrl', q.appUrl);
+      try { const cc = CacheService.getScriptCache(); if (!cc.get('trg')) { ensureTriggers(); cc.put('trg', '1', 21600); } } catch (e) {}   // self-heal: the daily checks are re-created if they ever went missing
       return syncAll(me);
     case 'link': return link(me, q);
     case 'put': return put(me, q.table, q.row || {});
@@ -627,8 +628,23 @@ function announce(me, table, r, old) {
   }
 }
 /** Runs every morning (trigger created by setup): birthdays and family dates happening today. */
+/* The family's dates are announced once a day, from 8:00 Dubai time (Settings > digestTz changes it). An hourly check catches a missed morning, so a late trigger never means a missed birthday. */
+function digestTz() { return setting('digestTz') || 'Asia/Dubai'; }
+function digestIfDue() { const h = Number(Utilities.formatDate(new Date(), digestTz(), 'H')); if (h >= 8 && h < 22) dailyDigest(); }
+const FEST_SV = [['newyear', "New Year's Day", '🎆', '01-01'], ['valentine', "Valentine's Day", '❤️', '02-14'], ['womens', "Women's Day", '🌸', '03-08'], ['holi', 'Holi', '🎨', { 2027: '03-22' }], ['eidfitr', 'Eid al-Fitr', '🌙', { 2027: '03-10', 2028: '02-27' }], ['easter', 'Easter', '🐣', 'easter'], ['mothers', "Mother's Day", '💐', 'sun:5:2'], ['eidadha', 'Eid al-Adha', '🕌', { 2027: '05-17' }], ['fathers', "Father's Day", '👔', 'sun:6:3'], ['rakhi', 'Raksha Bandhan', '🧵', { 2027: '08-17' }], ['halloween', 'Halloween', '🎃', '10-31'], ['diwali', 'Diwali', '🪔', { 2026: '11-08', 2027: '10-29', 2028: '10-17' }], ['childrenin', "Children's Day", '🧒', '11-14'], ['childrenw', "World Children's Day", '🌍', '11-20'], ['christmas', 'Christmas', '🎄', '12-25'], ['nye', "New Year's Eve", '🥂', '12-31']];
+function festMD(r, y) {
+  const z = function (n) { return (n < 10 ? '0' : '') + n; };
+  if (typeof r === 'object') return r[y] || '';
+  if (r === 'easter') { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 19 * l) / 433), mo = Math.floor((h + l - 7 * m + 90) / 25), da = (h + l - 7 * m + 33 * mo + 19) % 32; return z(mo) + '-' + z(da); }
+  if (r.indexOf('sun:') === 0) { const p = r.split(':'), mo = Number(p[1]), n = Number(p[2]), first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(); return z(mo) + '-' + z(1 + ((7 - first) % 7) + (n - 1) * 7); }
+  return r;
+}
 function dailyDigest() {
-  const tz = Session.getScriptTimeZone(), md = Utilities.formatDate(new Date(), tz, 'MM-dd'), ymd = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), yr = Number(ymd.slice(0, 4));
+  const tz = digestTz(), md = Utilities.formatDate(new Date(), tz, 'MM-dd'), ymd = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), yr = Number(ymd.slice(0, 4)), props = PropertiesService.getScriptProperties();
+  if (props.getProperty('digest_day') === ymd) return;   // once a day
+  props.setProperty('digest_day', ymd);
+  const on = (function () { const v = setting('celebrations'); return v ? String(v).split(',') : FEST_SV.map(function (f) { return f[0]; }); })();
+  FEST_SV.filter(function (f) { return on.indexOf(f[0]) >= 0 && festMD(f[3], yr) === md; }).forEach(function (f) { push(everyoneBut(''), f[2] + ' ' + f[1], 'Happy ' + f[1] + ' from the whole family!', 'home'); });
   const tz0 = tz, ms = readAll('Members'), seen = {};
   ms.filter(function (m) { return m.birth && !m.passed && m.birth.slice(5) === md; })
     .forEach(function (m) { push(everyoneBut(m.id), "It's " + shortName(m) + "'s birthday today", 'Tap to send your wishes.', 'home'); push([m.id], 'Happy birthday, ' + shortName(m) + '!', 'With love from the whole family.', 'home'); });
@@ -736,7 +752,8 @@ function hdFetch(file, nocache) {
   return JSON.parse(body);
 }
 function hdTime(min, tz) { return Utilities.formatDate(new Date(min * 60000), tz, 'hh:mm a').replace('AM', 'am').replace('PM', 'pm').replace(/^0/, ''); }
-function hinduDigest() {
+function hinduDigest() { try { digestIfDue(); } catch (e) { console.log('digest: ' + e); } hinduRun(); }
+function hinduRun() {
   const props = PropertiesService.getScriptProperties(), ms = readAll('Members').filter(function (m) { return m.religion === 'Hindu' && m.pinHash && !m.passed; });
   if (!ms.length) return;
   const cities = {}; let txt = null;
