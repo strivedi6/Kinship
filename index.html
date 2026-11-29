@@ -565,6 +565,19 @@ body.ro .fab,body.ro [onclick^="memberForm"],body.ro [onclick^="eventForm"],body
 .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.picks:empty{display:none}
 .pick{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:var(--fill3)}
 .pick img{width:100%;height:100%;object-fit:cover;display:block}
+.pickv{grid-column:span 2;aspect-ratio:4/3}.pk-t{position:absolute;left:8px;bottom:8px;padding:3px 8px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:600}
+.avv{position:relative}.avv img,.avv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}.avv video{opacity:0;transition:opacity .35s}.avv video.on{opacity:1}
+.pf-vid{opacity:0;transition:opacity .4s}.pf-vid.on{opacity:1}
+.pc-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s;pointer-events:none}.pc-v video.on{opacity:1}
+.pc-sound{position:absolute;right:12px;bottom:12px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none}.pc-sound svg{width:18px;height:18px}
+.vview video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.vview .photoview-x{z-index:2}
+.vedit{position:fixed;inset:0;z-index:170;background:#000;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.ve-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}.ve-bar b{font-size:17px}.ve-bar button{font-size:17px;color:#fff;padding:6px 4px}.ve-ok{font-weight:700;color:#7db7ff!important}.ve-ok:disabled{opacity:.4}
+.ve-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.ve-box{position:relative;overflow:hidden;background:#111;touch-action:none}.ve-box.round{border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+.ve-box video{position:absolute;object-fit:cover;max-width:none;pointer-events:none}.ve-box:not(.round) video{inset:0;width:100%;height:100%;object-fit:contain}
+.ve-ctl{padding:14px 20px calc(env(safe-area-inset-bottom) + 18px)}.ve-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}.ve-row span{font-size:14px;min-width:46px}.ve-row .ve-t{min-width:88px;text-align:right;font-variant-numeric:tabular-nums}.ve-row input{flex:1;width:auto}
+.ve-h{margin:4px 0 0;font-size:13px;color:rgba(255,255,255,.65);text-align:center}
+.ve-prog{position:absolute;inset:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}.ve-prog[hidden]{display:none}.ve-pb{width:60%;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}.ve-pb i{display:block;height:100%;width:0;background:#7db7ff}.ve-prog small{color:rgba(255,255,255,.65)}
 .pick button{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
 #syncbar,#ptr{display:none}
 #aurora{position:fixed;z-index:19;top:0;left:0;right:0;height:0;opacity:0;overflow:hidden;pointer-events:none;contain:strict;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent);
@@ -951,7 +964,7 @@ const flag = n => { const c = cInfo(n); return c ? String.fromCodePoint(...[...c
 const QUESTIONS = ['What made you laugh this week?','What is your favourite thing to eat at a family party?','If all the cousins could go on one trip together, where should we go?','What is one thing you are really good at?','What game should we all play together next time?','What is the best thing about where you live?','Which animal would you love as a pet, and why?','What is something new you learned this month?','What is your favourite family memory?','What do you want to be when you grow up?','What song should be our family song?','What would you cook for the whole family?'];
 
 /* ---------- API ---------- */
-const RO_ACTIONS = ['put', 'del', 'upload', 'link', 'setPin', 'settings'];
+const RO_ACTIONS = ['put', 'del', 'upload', 'uploadVideo', 'link', 'setPin', 'settings'];
 const ro = () => !!(st.db && st.db.me && M(st.db.me) && M(st.db.me).viewOnly === '1');
 const RO_MSG = 'This account is view only';
 async function api(action, payload = {}){
@@ -1082,6 +1095,7 @@ const colorOf = id => AVP[hue(id) % AVP.length];
 function av(m, size = 44){
   if (!m) return '';
   const cls = 'av' + (m.passed ? ' passed' : '');
+  if (m.avVideo && m.avatar && size >= 40) return `<span class="${cls} avv" style="width:${size}px;height:${size}px"><img src="${esc(m.avatar)}" alt=""><video data-vid="${esc(m.avVideo)}" muted loop playsinline preload="none"></video></span>`;
   if (m.avatar) return `<img class="${cls}" src="${esc(m.avatar)}" style="width:${size}px;height:${size}px" alt="">`;
   const ini = String(m.name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
   return `<span class="${cls}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px;background:linear-gradient(color-mix(in srgb,${colorOf(m.id || m.name)} 62%,#fff),${colorOf(m.id || m.name)})">${esc(ini)}</span>`;
@@ -1113,11 +1127,128 @@ let prefetching = false;
 async function prefetchPhotos(){
   if (prefetching || DEMO || !st.db || !st.token) return; prefetching = true;
   try {
-    const ids = [...st.db.members.map(m => m.photo).filter(Boolean), ...[...st.db.posts].sort((a, b) => b.ts - a.ts).slice(0, 60).flatMap(p => String(p.photo || '').split(',')).filter(Boolean)];
+    const ids = [...st.db.members.map(m => m.photo).filter(Boolean), ...[...st.db.posts].sort((a, b) => b.ts - a.ts).slice(0, 60).flatMap(p => [...String(p.photo || '').split(','), (videoOf(p) || {}).poster]).filter(Boolean)];
     for (const id of [...new Set(ids)]){ if (document.hidden) break; try { await getPhoto(id); } catch(e){ photoMem.delete(id); } await new Promise(r => setTimeout(r, 120)); }
+    /* moving profile photos and the latest post videos too, so they play without a connection (skipped when data saver is on) */
+    if (!(navigator.connection && navigator.connection.saveData)){
+      const vids = [...st.db.members.map(m => m.avVideo), ...[...st.db.posts].sort((a, b) => b.ts - a.ts).slice(0, 12).map(p => (videoOf(p) || {}).id)].filter(Boolean);
+      for (const id of [...new Set(vids)]){ if (document.hidden) break; try { await getVideo(id); } catch(e){} await new Promise(r => setTimeout(r, 200)); }
+    }
   } finally { prefetching = false; }
 }
-function loadPhotos(){ document.querySelectorAll('img[data-photo]').forEach(el => { const id = el.dataset.photo; el.removeAttribute('data-photo'); getPhoto(id).then(d => { if (d) el.src = d; }).catch(() => {}); }); }
+function loadPhotos(){ try { loadVids(); } catch(e){} document.querySelectorAll('img[data-photo]').forEach(el => { const id = el.dataset.photo; el.removeAttribute('data-photo'); getPhoto(id).then(d => { if (d) el.src = d; }).catch(() => {}); }); }
+
+/* ---------- videos: trim and crop on the phone, small files, kept on the device once downloaded ---------- */
+const vidMem = new Map(), VID_MAX_POST = 30, VID_MAX_AVATAR = 5;
+async function idbGet(k){ const db = await idb; if (!db) return null; return new Promise(r => { try { const q = db.transaction('p').objectStore('p').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch(e){ r(null); } }); }
+async function idbPut(k, v){ const db = await idb; if (db) try { db.transaction('p', 'readwrite').objectStore('p').put(v, k); } catch(e){} }
+/* returns a playable address; the first time the file comes from Drive, after that from the phone's own storage (works offline) */
+function getVideo(id){
+  if (vidMem.has(id)) return vidMem.get(id);
+  const p = (async () => {
+    let hit = await idbGet('v:' + id);
+    if (!hit){
+      const d = (await api('vid', { id })).dataUrl, mt = /^data:([^;]+);base64,/.exec(d), bin = atob(d.slice(d.indexOf(',') + 1)), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      hit = { b: u8.buffer, t: mt ? mt[1] : 'video/mp4' }; await idbPut('v:' + id, hit);
+    }
+    return URL.createObjectURL(new Blob([hit.b], { type: hit.t }));
+  })();
+  p.catch(() => vidMem.delete(id)); vidMem.set(id, p); return p;
+}
+/* videos in the page start when they come into view and pause when they leave */
+let vidIO = null;
+function loadVids(){
+  document.querySelectorAll('video[data-vid]').forEach(el => {
+    el._id = el.dataset.vid; el.removeAttribute('data-vid'); el.muted = true;
+    if (!vidIO) vidIO = new IntersectionObserver(es => es.forEach(e => {
+      const v = e.target; if (!v.isConnected){ vidIO.unobserve(v); return; }
+      if (e.isIntersecting){
+        if (!v.src && !v._busy){ v._busy = 1; getVideo(v._id).then(u => { v.src = u; v.addEventListener('playing', () => v.classList.add('on'), { once:true }); v.play().catch(() => {}); }).catch(() => { v._busy = 0; }); }
+        else if (v.src) v.play().catch(() => {});
+      } else v.pause();
+    }), { threshold:.2 });
+    vidIO.observe(el);
+  });
+}
+const vOnce = (el, ev, ms) => new Promise((res, rej) => { const t = setTimeout(() => { el.removeEventListener(ev, f); rej(new Error('Could not read that video')); }, ms || 8000), f = () => { clearTimeout(t); res(); }; el.addEventListener(ev, f, { once:true }); });
+const fmtS = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const readUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Could not read that video')); r.readAsDataURL(blob); });
+/* plays the chosen part in a hidden player and records it again, so the file that goes up is small */
+async function vEncode(v, o, onp){
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('This browser cannot prepare videos. Try updating it.');
+  const c = document.createElement('canvas'); c.width = o.w; c.height = o.h; const x = c.getContext('2d'), draw = () => x.drawImage(v, o.sx, o.sy, o.sw, o.sh, 0, 0, o.w, o.h);
+  const stream = c.captureStream(24); let actx = null;
+  if (o.audio){ try { actx = new (window.AudioContext || window.webkitAudioContext)(); const src = actx.createMediaElementSource(v), dst = actx.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); v.muted = false; } catch(e){ actx = null; } }
+  const mt = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  if (!mt) throw new Error('This browser cannot prepare videos. Try updating it.');
+  const rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: o.vbps, audioBitsPerSecond: 64000 }), chunks = [], done = new Promise(r => { rec.onstop = r; });
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  v.pause(); v.loop = false; v.currentTime = o.start; await vOnce(v, 'seeked'); draw();
+  const stills = o.stills ? o.stills.map(([w, h, q]) => { const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').drawImage(v, o.sx, o.sy, o.sw, o.sh, 0, 0, w, h); return k.toDataURL('image/jpeg', q); }) : [];
+  rec.start(250); await v.play();
+  await new Promise(res => { const t0 = performance.now(); const tick = () => { if (o.cancelled && o.cancelled()) return res(); draw(); onp && onp(Math.min(1, (v.currentTime - o.start) / o.len)); if (v.currentTime >= o.start + o.len - .04 || v.ended || performance.now() - t0 > (o.len + 10) * 1000) return res(); requestAnimationFrame(tick); }; tick(); });
+  v.pause(); if (rec.state !== 'inactive') rec.stop(); await done; stream.getTracks().forEach(t => t.stop()); if (actx) try { actx.close(); } catch(e){}
+  if (o.cancelled && o.cancelled()) return null;
+  const blob = new Blob(chunks, { type: mt.split(';')[0] });
+  if (blob.size > 7.5e6) throw new Error('That video is too big. Pick a shorter part.');
+  return { dataUrl: await readUrl(blob), url: URL.createObjectURL(blob), size: blob.size, stills };
+}
+/* full-screen trim (and crop, for profile videos). mode 'avatar': 5 seconds, square, no sound. mode 'post': up to 30 seconds, whole picture, with sound */
+function vEdit(file, mode){
+  return new Promise(resolve => {
+    const av = mode === 'avatar', L0 = av ? VID_MAX_AVATAR : VID_MAX_POST, src = URL.createObjectURL(file), B = Math.round(Math.min(innerWidth * .86, innerHeight * .46));
+    const el = document.createElement('div'); el.className = 'vedit';
+    el.innerHTML = `<div class="ve-bar"><button class="ve-c" type="button">Cancel</button><b>${av ? 'Profile video' : 'Trim video'}</b><button class="ve-ok" type="button" disabled>Use</button></div>
+      <div class="ve-stage"><div class="ve-box ${av ? 'round' : ''}" style="${av ? `width:${B}px;height:${B}px` : 'width:100%;height:100%'}"><video playsinline muted webkit-playsinline></video></div></div>
+      <div class="ve-ctl"><div class="ve-row ve-trim" hidden><span>Start</span><input type="range" class="ve-s" min="0" max="0" step="0.1" value="0"><span class="ve-t"></span></div>${av ? `<div class="ve-row"><span>Zoom</span><input type="range" class="ve-z" min="1" max="3" step="0.01" value="1"></div>` : ''}
+      <p class="ve-h">${av ? 'Drag the video to frame your face. These 5 seconds play on a loop as your profile photo.' : 'Choose which part to share. Videos can be up to 30 seconds.'}</p></div>
+      <div class="ve-prog" hidden><b>Getting your video ready…</b><div class="ve-pb"><i></i></div><small>Keep this screen open</small></div>`;
+    document.body.appendChild(el); lockPage(true);
+    const v = el.querySelector('video'), okb = el.querySelector('.ve-ok'), S = { start:0, len:L0, vw:0, vh:0, zoom:1, ox:0, oy:0, enc:false, dead:false };
+    const end = r => { S.dead = true; clearInterval(S.iv); v.pause(); URL.revokeObjectURL(src); el.remove(); if (!sheetFn && !$('.photoview')) lockPage(false); resolve(r); };
+    el.querySelector('.ve-c').onclick = () => end(null);
+    const lay = () => { if (!av) return; const s0 = B / Math.min(S.vw, S.vh), s = s0 * S.zoom, mx = Math.max(0, (S.vw * s - B) / 2), my = Math.max(0, (S.vh * s - B) / 2);
+      S.ox = Math.max(-mx, Math.min(mx, S.ox)); S.oy = Math.max(-my, Math.min(my, S.oy)); S.s = s;
+      Object.assign(v.style, { width: S.vw * s + 'px', height: S.vh * s + 'px', left: (B / 2 - S.vw * s / 2 + S.ox) + 'px', top: (B / 2 - S.vh * s / 2 + S.oy) + 'px' }); };
+    const label = () => { el.querySelector('.ve-t').textContent = fmtS(S.start) + ' – ' + fmtS(S.start + S.len); };
+    v.src = src;
+    vOnce(v, 'loadedmetadata', 10000).then(() => {
+      const d = v.duration; if (!isFinite(d) || !v.videoWidth) throw new Error('Could not read that video');
+      S.vw = v.videoWidth; S.vh = v.videoHeight; S.len = Math.min(L0, d); const sl = el.querySelector('.ve-s');
+      if (d > S.len + .15){ sl.max = (d - S.len).toFixed(1); el.querySelector('.ve-trim').hidden = false; label(); sl.oninput = () => { S.start = +sl.value; v.currentTime = S.start; label(); }; }
+      lay(); okb.disabled = false; v.currentTime = 0; v.play().catch(() => {});
+      S.iv = setInterval(() => { if (!S.enc && (v.currentTime >= S.start + S.len - .05 || v.currentTime < S.start - .3)) v.currentTime = S.start; }, 120);
+    }).catch(e => { toast(e.message); end(null); });
+    if (av){
+      const box = el.querySelector('.ve-box'); let px = 0, py = 0, drag = false;
+      box.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; box.setPointerCapture(e.pointerId); });
+      box.addEventListener('pointermove', e => { if (!drag) return; S.ox += e.clientX - px; S.oy += e.clientY - py; px = e.clientX; py = e.clientY; lay(); });
+      box.addEventListener('pointerup', () => { drag = false; }); box.addEventListener('pointercancel', () => { drag = false; });
+      el.querySelector('.ve-z').oninput = e => { S.zoom = +e.target.value; lay(); };
+    }
+    okb.onclick = async () => {
+      if (S.enc) return; S.enc = true; const pr = el.querySelector('.ve-prog'), bar = pr.querySelector('i'); pr.hidden = false; okb.disabled = true;
+      try {
+        let o;
+        if (av){ const s = S.s, sw = B / s; o = { sx: S.vw / 2 - S.ox / s - sw / 2, sy: S.vh / 2 - S.oy / s - sw / 2, sw, sh: sw, w: 360, h: 360, vbps: 600000, audio: false, stills: [[256, 256, .62], [720, 720, .8]] }; }
+        else { const k = Math.min(1, 640 / Math.max(S.vw, S.vh)), w = Math.round(S.vw * k / 2) * 2, h = Math.round(S.vh * k / 2) * 2; o = { sx:0, sy:0, sw:S.vw, sh:S.vh, w, h, vbps: 1100000, audio: true, stills: [[w, h, .72]] }; }
+        o.start = S.start; o.len = S.len; o.cancelled = () => S.dead;
+        const r = await vEncode(v, o, p => { bar.style.width = Math.round(p * 100) + '%'; });
+        if (!r) return; Motion.haptic(); const out = { video: r.dataUrl, url: r.url, size: r.size, poster: r.stills[av ? 1 : 0], avatar: av ? r.stills[0] : '', cover: av ? r.stills[1] : '', seconds: S.len }; end(out);
+      } catch(e){ S.enc = false; pr.hidden = true; okb.disabled = false; toast(e.message || 'Could not prepare that video'); }
+    };
+  });
+}
+function videoOf(p){ const a = String(p.video || '').split(',').filter(Boolean); return a[0] ? { id:a[0], poster:a[1] || '' } : null; }
+function openVideo(id){
+  if ($('.photoview')) return; Motion.haptic();
+  const el = document.createElement('div'); el.className = 'photoview vview'; el.innerHTML = `<button class="photoview-x glass" aria-label="Close">×</button><video controls autoplay playsinline loop></video>`;
+  document.body.appendChild(el); lockPage(true); const v = el.querySelector('video');
+  getVideo(id).then(u => { v.src = u; v.play().catch(() => {}); }).catch(() => toast('Could not load the video'));
+  requestAnimationFrame(() => el.classList.add('in'));
+  el.querySelector('.photoview-x').onclick = () => { v.pause(); el.classList.remove('in'); el.classList.add('out'); setTimeout(() => { el.remove(); if (!sheetFn) lockPage(false); }, 260); };
+}
 
 
 /* ---------- Motion: screen transitions, haptics, confetti (modelled on Orbit) ---------- */
@@ -1576,14 +1707,15 @@ function postCard(p){
   const place = [a.city, a.country ? cname(a.country) : ''].filter(Boolean).join(', ');
   const t = String(p.text || ''), long = t.length > 120 || t.split('\n').length > 3;
   const cap = t ? (long ? `<p class="cap" onclick="this.classList.add('open')"><span class="full">${mt(t, p.tags)}</span><span class="short">${mt(t.slice(0, 110).split('\n').slice(0, 3).join('\n').replace(/\s+\S*$/, ''), p.tags)}…<b>more</b></span></p>` : `<p class="cap">${mt(t, p.tags)}</p>`) : '';
-  const canMenu = p.by === st.db.me || isAdmin(), pics = photosOf(p);
+  const canMenu = p.by === st.db.me || isAdmin(), pics = photosOf(p), vd = videoOf(p);
   return `<article class="pc" data-post="${p.id}">
     <header class="pc-h"><span onclick="profileSheet('${a.id}')">${av(a, 46)}</span><div class="grow" onclick="profileSheet('${a.id}')"><div class="pc-nm">${esc(a.name)}</div><div class="pc-meta">${place ? `${ICO_PIN}<span>${esc(place)}</span><i>•</i>` : ''}<span>${postWhen(p.ts)}</span></div></div>${canMenu ? `<button class="pc-more" onclick="postMenu('${p.id}')" aria-label="More">${ICO_MORE}</button>` : ''}</header>
-    ${pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
+    ${vd ? `<button class="pc-ph pc-v" onclick="openVideo('${esc(vd.id)}')" aria-label="Play video">${vd.poster ? `<img data-photo="${esc(vd.poster)}" alt="" draggable="false">` : ''}<video data-vid="${esc(vd.id)}" muted loop playsinline preload="none"></video><span class="pc-sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></span></button>`
+      : pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
       : pics.length ? `<div class="pc-car"><div class="pc-track" onscroll="carDots(this)">${pics.map((id, i) => `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',${i})" aria-label="Open photo ${i + 1}"><img data-photo="${esc(id)}" alt="" draggable="false"></button>`).join('')}</div><span class="pc-count">1/${pics.length}</span><div class="dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`
       : t ? `<div class="pc-text">${cap}</div>` : ''}
     <div class="pc-acts"><button class="${mine ? 'on' : ''}" onclick="react('${p.id}')" aria-label="Love">${mine ? ICO_HEART_F : ICO_HEART_O}<span>${rs.length ? kfmt(rs.length) : ''}</span></button><button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}<span>${cs ? kfmt(cs) : ''}</span></button></div>
-    ${pics.length && t ? cap : ''}
+    ${(pics.length || vd) && t ? cap : ''}
   </article>`;
 }
 function postMenu(id){
@@ -1670,25 +1802,32 @@ function vFeed(){
 }
 function react(id){ Motion.haptic(); const rid = id + '_' + st.db.me; st.db.reactions.some(r => r.id === rid) ? removeRow('Reactions', rid) : save('Reactions', { id:rid, postId:id, emoji:'❤️' }).catch(() => {}); }
 function delPost(id){ if (confirm('Delete this post?')) removeRow('Posts', id); }
-let pendingPhotos = [];
+let pendingPhotos = [], pendingVideo = null;
 const MAX_PICS = 5;
 function composeSheet(){
-  pendingPhotos = [];
-  openSheet(() => `<div class="sh"><h2>New post</h2><button class="x" onclick="closeSheet()">×</button></div><form onsubmit="return submitPost(event)"><textarea name="text" data-mention placeholder="What's happening in your corner of the world? Type @ to tag someone"></textarea><div id="picks" class="picks"></div><input type="file" id="picIn" accept="image/*" multiple hidden onchange="pickPhotos(this)"><button type="button" class="btn line block" id="addPics" style="margin-top:10px" onclick="$('#picIn').click()">Add photos (up to ${MAX_PICS})</button><p class="small muted">Photos are kept in the family's private Google Drive folder and only family members can see them.</p><button class="btn block" id="postBtn">Share</button></form>`);
+  pendingPhotos = []; pendingVideo = null;
+  openSheet(() => `<div class="sh"><h2>New post</h2><button class="x" onclick="closeSheet()">×</button></div><form onsubmit="return submitPost(event)"><textarea name="text" data-mention placeholder="What's happening in your corner of the world? Type @ to tag someone"></textarea><div id="picks" class="picks"></div><input type="file" id="picIn" accept="image/*" multiple hidden onchange="pickPhotos(this)"><button type="button" class="btn line block" id="addPics" style="margin-top:10px" onclick="$('#picIn').click()">Add photos (up to ${MAX_PICS})</button><input type="file" id="vidIn" accept="video/*" hidden onchange="pickPostVideo(this)"><button type="button" class="btn line block" id="addVid" style="margin-top:10px" onclick="$('#vidIn').click()">Add a video (up to 30 sec)</button><p class="small muted">Photos and videos are kept in the family's private Google Drive folder and only family members can see them.</p><button class="btn block" id="postBtn">Share</button></form>`);
 }
 function drawPicks(){
   const box = $('#picks'); if (!box) return;
-  box.innerHTML = pendingPhotos.map((d, i) => `<div class="pick"><img src="${d}" alt="" draggable="false"><button type="button" aria-label="Remove" onclick="pendingPhotos.splice(${i},1);drawPicks()">×</button></div>`).join('');
-  const add = $('#addPics'); if (add){ add.hidden = pendingPhotos.length >= MAX_PICS; add.textContent = pendingPhotos.length ? `Add more (${MAX_PICS - pendingPhotos.length} left)` : `Add photos (up to ${MAX_PICS})`; }
+  box.innerHTML = pendingVideo ? `<div class="pick pickv"><img src="${pendingVideo.poster}" alt="" draggable="false"><span class="pk-t">▶ ${fmtS(pendingVideo.seconds)}</span><button type="button" aria-label="Remove" onclick="pendingVideo=null;drawPicks()">×</button></div>` : pendingPhotos.map((d, i) => `<div class="pick"><img src="${d}" alt="" draggable="false"><button type="button" aria-label="Remove" onclick="pendingPhotos.splice(${i},1);drawPicks()">×</button></div>`).join('');
+  const av2 = $('#addVid'); if (av2) av2.hidden = !!pendingVideo || pendingPhotos.length > 0;
+  const add = $('#addPics'); if (add){ add.hidden = !!pendingVideo || pendingPhotos.length >= MAX_PICS; add.textContent = pendingPhotos.length ? `Add more (${MAX_PICS - pendingPhotos.length} left)` : `Add photos (up to ${MAX_PICS})`; }
 }
 async function pickPhotos(inp){
   const files = [...inp.files]; inp.value = ''; if (!files.length) return;
   const room = MAX_PICS - pendingPhotos.length; if (files.length > room) toast(`You can add ${MAX_PICS} photos to a post`);
   for (const f of files.slice(0, room)){ try { pendingPhotos.push(await compress(f, 1280, .72)); drawPicks(); } catch(e){ toast(e.message); } }
 }
+async function pickPostVideo(inp){ const f = inp.files[0]; inp.value = ''; if (!f) return; const r = await vEdit(f, 'post'); if (r){ pendingVideo = r; pendingPhotos = []; drawPicks(); } }
 function submitPost(ev){
-  const text = ev.target.text.value.trim(); if (!text && !pendingPhotos.length){ ev.preventDefault(); return false; }
-  const pics = pendingPhotos.slice(0, MAX_PICS);
+  const text = ev.target.text.value.trim(); if (!text && !pendingPhotos.length && !pendingVideo){ ev.preventDefault(); return false; }
+  const pics = pendingPhotos.slice(0, MAX_PICS), pv = pendingVideo;
+  if (pv){ busy(ev, async () => {
+    const poster = await api('upload', { dataUrl: pv.poster }), up = await api('uploadVideo', { dataUrl: pv.video });
+    photoMem.set(poster.id, Promise.resolve(pv.poster)); vidMem.set(up.id, Promise.resolve(pv.url));
+    closeSheet(); st.tab = 'feed'; await save('Posts', { text, photo: '', video: up.id + ',' + poster.id, tags: tagsOf(text) });
+  }, 'Uploading video…'); return false; }
   busy(ev, async () => {
     const ids = [];
     for (let i = 0; i < pics.length; i++){ const b = ev.target.querySelector('button:not([type=button])'); if (b && pics.length > 1) b.textContent = `Uploading ${i + 1} of ${pics.length}…`;
@@ -2638,8 +2777,9 @@ function profileSheet(id){
     const rel = relation(id), sp = spouseOf(m), ps = parentsOf(m), sibs = siblingsOf(m), ch = childrenOf(m), a = age(m), z = !m.passed && (m.tz || (cInfo(m.country) || [])[2]);
     const pill = m.passed ? 'In loving memory' : id === st.db.me ? 'This is you' : rel ? 'Your ' + rel : 'Family';
     const ini = String(m.name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-    const hero = m.photo ? `<img class="pf-img" ${m.avatar ? `src="${esc(m.avatar)}"` : ''} data-photo="${esc(m.photo)}" alt="" draggable="false">`
-      : m.avatar ? `<img class="pf-img" src="${esc(m.avatar)}" alt="" draggable="false">`
+    const hv = m.avVideo ? `<video class="pf-img pf-vid" data-vid="${esc(m.avVideo)}" muted loop playsinline preload="none"></video>` : '';
+    const hero = m.photo ? `<img class="pf-img" ${m.avatar ? `src="${esc(m.avatar)}"` : ''} data-photo="${esc(m.photo)}" alt="" draggable="false">${hv}`
+      : m.avatar ? `<img class="pf-img" src="${esc(m.avatar)}" alt="" draggable="false">${hv}`
       : `<span class="pf-ini">${esc(ini)}</span>`;
     const line = (k, v, click) => v ? `<div class="pf-li" ${click ? `onclick="${click}"` : ''}><span>${k}</span><b>${v}</b></div>` : '';
     const nb = m.birth && !m.passed ? Math.round((nextOcc(m.birth) - pDate(today())) / 864e5) : null;
@@ -2668,9 +2808,9 @@ function profileSheet(id){
         ${isAdmin() && id !== st.db.me ? `<div class="chips" style="margin-top:12px;justify-content:center"><button class="chip" onclick="save('Members',{id:'${id}',role:'${m.role === 'admin' ? 'adult' : 'admin'}'}).catch(()=>{})">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button><button class="chip clay" onclick="if(confirm('Remove ${esc(first(m).replace(/[^\p{L}\p{N} ]/gu, ''))} from the family app?')){closeSheet();removeRow('Members','${id}')}">Remove person</button></div>` : ''}
       </div></div>`; }, true);
 }
-let pendingAvatar = null, pendingCover = null, formPreset = null;
+let pendingAvatar = null, pendingCover = null, pendingAvVideo = null, formPreset = null;
 function memberForm(id, preset){
-  const src = id ? M(id) : {}; formPreset = preset || {}; pendingAvatar = null; pendingCover = null;
+  const src = id ? M(id) : {}; formPreset = preset || {}; pendingAvatar = null; pendingCover = null; pendingAvVideo = null;
   const m = { ...src }; const P = formPreset;
   if (P.childOf){ const p = M(P.childOf), sp = spouseOf(p); const dad = p.gender === 'female' ? sp : p, mum = p.gender === 'female' ? p : sp; m.fatherId = dad ? dad.id : ''; m.motherId = mum ? mum.id : ''; m.country = p.country; m.city = p.city; }
   if (P.parentOf){ const p = me(), sp = spouseOf(p); const dad = p.gender === 'female' ? sp : p, mum = p.gender === 'female' ? p : sp; m.fatherId = dad ? dad.id : ''; m.motherId = mum ? mum.id : ''; m.country = p.country; m.city = p.city; }
@@ -2681,7 +2821,7 @@ function memberForm(id, preset){
   const sp = id ? spouseOf(src) : M(m.spouseId);
   const title = id ? (id === st.db.me ? 'My profile' : 'Edit ' + first(src)) : P.childOf || P.parentOf ? 'Add a child' : P.parentFor ? 'Add a parent of ' + first(M(P.parentFor)) : P.spouseOf ? 'Add spouse of ' + first(M(P.spouseOf)) : 'Add a family member';
   openSheet(() => `<div class="sb form"><div class="sgrab"><i></i></div><button type="submit" form="mf" class="sb-btn l ok" aria-label="Save"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><div class="sb-t">${esc(title)}</div><button type="button" class="sb-btn r" onclick="closeSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><form id="mf" onsubmit="return submitMember(event,'${id || ''}')">
-  <label class="avpick" aria-label="Change photo"><span id="avPrev">${av(m.name ? m : { name:'?' , id:'x'}, 112)}</span><span class="cam"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.5h6.6l1 1.5h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></span><input type="file" accept="image/*" onchange="pickAvatar(this)"></label>
+  <label class="avpick" aria-label="Change photo"><span id="avPrev">${av(m.name ? m : { name:'?' , id:'x'}, 112)}</span><span class="cam"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.5h6.6l1 1.5h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></span><input type="file" accept="image/*,video/*" onchange="pickAvatar(this)"></label>
   <label>Full name</label><input type="text" name="name" required maxlength="60" value="${esc(m.name || '')}">
   <div class="two"><div><label>Called (nickname)</label><input type="text" name="nick" maxlength="30" value="${esc(m.nick || '')}"></div><div><label>I am</label><select name="gender"><option value="">Prefer not to say</option><option value="female" ${m.gender === 'female' ? 'selected' : ''}>Female</option><option value="male" ${m.gender === 'male' ? 'selected' : ''}>Male</option></select></div></div>
   <label>Date of birth${kidFlow ? '' : ' (if you know it)'}</label><input type="date" name="birth" max="${today()}" value="${esc(m.birth || '')}" ${kidFlow || id === st.db.me ? 'required' : ''}><p class="small muted" style="margin:6px 16px 0">Anyone under 18 is set up as a kid automatically.</p>
@@ -2699,7 +2839,11 @@ function memberForm(id, preset){
   <label>About</label><textarea name="about" maxlength="400">${esc(m.about || '')}</textarea>
   <button class="btn block" style="margin-top:14px">Save</button></form>`);
 }
-async function pickAvatar(inp){ if (!inp.files[0]) return; try { pendingAvatar = await squareAvatar(inp.files[0]); pendingCover = await compress(inp.files[0], 1080, .8); $('#avPrev').innerHTML = `<img class="av" src="${pendingAvatar}" style="width:112px;height:112px">`; } catch(e){ toast(e.message); } }
+async function pickAvatar(inp){ const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    if (/^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name)){ const r = await vEdit(f, 'avatar'); if (!r) return; pendingAvatar = r.avatar; pendingCover = r.cover; pendingAvVideo = r; $('#avPrev').innerHTML = `<span class="av avv on" style="width:112px;height:112px"><img src="${r.avatar}" alt=""><video src="${r.url}" class="on" muted loop autoplay playsinline></video></span>`; const pv = $('#avPrev video'); if (pv){ pv.muted = true; pv.play().catch(() => {}); } return; }
+    pendingAvatar = await squareAvatar(f); pendingCover = await compress(f, 1080, .8); pendingAvVideo = false; $('#avPrev').innerHTML = `<img class="av" src="${pendingAvatar}" style="width:112px;height:112px">`;
+  } catch(e){ toast(e.message); } }
 function submitMember(ev, id){
   const f = new FormData(ev.target), g = k => String(f.get(k) || '').trim(), P = formPreset || {};
   const row = { name:g('name'), nick:g('nick'), gender:g('gender'), birth:g('birth'), country:g('country'), city:g('city'), fatherId:g('fatherId'), motherId:g('motherId'), spouseId:g('spouseId'), anniv:g('anniv'), favFood:g('favFood'), favColor:g('favColor'), hobby:g('hobby'), askMe:g('askMe'), about:g('about') };
@@ -2708,11 +2852,13 @@ function submitMember(ev, id){
   if (isAdmin()) row.religion = g('religion');
   if (id && id !== st.db.me && isAdmin()) row.viewOnly = f.get('viewOnly') ? '1' : '';
   if (pendingAvatar) row.avatar = pendingAvatar;
+  if (pendingAvatar && pendingAvVideo === false) row.avVideo = '';
   if (id === st.db.me) row.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; else if (!id || !M(id).claimed) row.tz = (cInfo(row.country) || [])[2] || '';
   if (id) row.id = id; else row.claimed = false;
   const old = id ? spouseOf(M(id)) : null;
   busy(ev, async () => {
     if (pendingCover && !DEMO){ try { const up = await api('upload', { dataUrl: pendingCover }); row.photo = up.id; photoMem.set(up.id, Promise.resolve(pendingCover)); } catch(e){} }
+    if (pendingAvVideo && pendingAvVideo.video && !DEMO){ try { const up = await api('uploadVideo', { dataUrl: pendingAvVideo.video }); row.avVideo = up.id; vidMem.set(up.id, Promise.resolve(pendingAvVideo.url)); } catch(e){ toast(e.message || 'The video could not be uploaded, saved the photo only'); } }
     const saved = await save('Members', row);
     if (old && old.spouseId === saved.id && old.id !== row.spouseId) await save('Members', { id:old.id, spouseId:'' }).catch(() => {});
     if (P.parentFor){ const c = M(P.parentFor); await save('Members', { id:c.id, [row.gender === 'female' ? 'motherId' : 'fatherId']: saved.id }); }
@@ -2866,6 +3012,8 @@ async function demoApi(action, p){
   if (action === 'del'){ const k = p.table.toLowerCase(); demoDb[k] = demoDb[k].filter(x => x.id !== p.id); return {}; }
   if (action === 'upload'){ const id = uid(); demoPhotos[id] = p.dataUrl; return { id }; }
   if (action === 'img') return { dataUrl: demoPhotos[p.id] };
+  if (action === 'uploadVideo'){ const id = uid(); demoPhotos[id] = p.dataUrl; return { id }; }
+  if (action === 'vid') return { dataUrl: demoPhotos[p.id] };
   if (action === 'settings'){ Object.assign(demoDb.settings, p); return {}; }
   if (action === 'rsvp'){ const e = demoDb.events.find(x => x.id === p.id); const r = JSON.parse(e.rsvp || '{}'); r[p.memberId] = p.answer; e.rsvp = JSON.stringify(r); return { rsvp: e.rsvp }; }
   if (action === 'react'){ const m = demoDb.messages.find(x => x.id === p.id); if (m){ const r = JSON.parse(m.reacts || '{}'); if (p.emoji) r[demoDb.me] = p.emoji; else delete r[demoDb.me]; m.reacts = Object.keys(r).length ? JSON.stringify(r) : ''; return { reacts: m.reacts }; } return {}; }

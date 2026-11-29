@@ -11,8 +11,8 @@
 const MEDIA_FOLDER_ID = '1Nr_Q34Kr27e9RV5KPkL0VA6Ye0Ty8UnG';
 
 const SCHEMA = {
-  Members: ['id','name','nick','gender','role','birth','passed','country','city','tz','fatherId','motherId','spouseId','anniv','avatar','about','favFood','favColor','hobby','askMe','by','ts','folder','pinHash','salt','fails','lockUntil','pinLen','viewOnly','photo','religion'],
-  Posts: ['id','by','text','photo','ts','tags'],
+  Members: ['id','name','nick','gender','role','birth','passed','country','city','tz','fatherId','motherId','spouseId','anniv','avatar','about','favFood','favColor','hobby','askMe','by','ts','folder','pinHash','salt','fails','lockUntil','pinLen','viewOnly','photo','religion','avVideo'],
+  Posts: ['id','by','text','photo','ts','tags','video'],
   Comments: ['id','postId','by','text','ts','tags'],
   Reactions: ['id','postId','by','emoji','ts'],
   Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo'],
@@ -28,7 +28,7 @@ const SCHEMA = {
 };
 const SECRET = ['folder','pinHash','salt','fails','lockUntil','pinLen'];
 const DATA_TABLES = ['Members','Posts','Comments','Reactions','Events','Habits','Logs','Rewards','Redemptions','Answers','Wishes','Messages'];
-const WRITES = ['join','login','put','del','upload','settings','setPin','signout','link','cleanup','rsvp','react'];
+const WRITES = ['join','login','put','del','upload','uploadVideo','settings','setPin','signout','link','cleanup','rsvp','react'];
 
 /* ---------------- one-time setup ---------------- */
 function setup() {
@@ -93,7 +93,9 @@ function route(q) {
     case 'del': return del(me, q.table, q.id);
     case 'cleanup': if (me.role !== 'admin') throw new Error('Only an admin can do this'); try { ensureTriggers(); } catch (e) {} return runCleanup();
     case 'upload': return upload(me, q.dataUrl);
+    case 'uploadVideo': return uploadVideo(me, q.dataUrl);
     case 'img': return img(q.id, me);
+    case 'vid': return vid(q.id, me);
     case 'setPin': setPin(me, q.pin); return {};
     case 'settings': return saveSettings(me, q);
     case 'read': return saveReads(me, q.map);
@@ -375,11 +377,12 @@ function put(me, table, row) {
       else if (r.religion === 'Hindu') { try { ensureTriggers(); } catch (e) {} }   // makes sure the morning check for Hindu festival days is running
       // Only the family admin can make an account view only, or lift it.
       if (me.role !== 'admin') r.viewOnly = old ? (old.viewOnly || '') : '';
+      r.avVideo = /^[A-Za-z0-9_-]{10,80}$/.test(String(r.avVideo || '')) ? String(r.avVideo) : '';
       if (r.avatar && !/^data:image\/(jpeg|png|webp);base64,/.test(r.avatar)) r.avatar = '';
       break;
     case 'Posts': case 'Comments':
       ownerOnly(me, old); r.by = old ? old.by : me.id;
-      if (table === 'Posts') r.photo = String(r.photo || '').split(',').filter(String).slice(0, 5).join(',');
+      if (table === 'Posts') { r.photo = String(r.photo || '').split(',').filter(String).slice(0, 5).join(','); r.video = String(r.video || '').split(',').filter(function (x) { return /^[A-Za-z0-9_-]{10,80}$/.test(x); }).slice(0, 2).join(','); }
       r.tags = mentionIds(r.text, me.id);
       break;
     case 'Reactions':
@@ -436,6 +439,7 @@ function put(me, table, row) {
   writeRow(table, r, target ? target._row : 0);
   if (old && table === 'Posts') trashPhotos(String(old.photo || '').split(',').filter(function (p) { return p && String(r.photo || '').split(',').indexOf(p) < 0; }));
   if (old && table === 'Members' && old.photo && r.photo !== old.photo) trashPhotos([old.photo]);
+  if (old && table === 'Members' && old.avVideo && r.avVideo !== old.avVideo) trashPhotos([old.avVideo]);
   if (table === 'Messages') CacheService.getScriptCache().put('msgTs', String(Math.max(Number(r.ts) || 0, Number(r.rts) || 0)), 21600);
   announce(me, table, r, target);
   return pub(table, r, me);
@@ -473,6 +477,7 @@ function purgeRows(name, test) {
 function trashPhotos(ids) { let n = 0; (ids || []).forEach(function (id) { if (!id) return; try { DriveApp.getFileById(id).setTrashed(true); n++; } catch (e) {} }); return n; }
 function dropPostData(p) {
   trashPhotos(String(p.photo || '').split(','));
+  trashPhotos(String(p.video || '').split(','));
   purgeRows('Comments', function (c) { return c.postId === p.id; });
   purgeRows('Reactions', function (x) { return x.postId === p.id; });
 }
@@ -490,15 +495,16 @@ function dropMemberData(m) {
   });
   purgeRows('Settings', function (s) { return s.key === 'read:' + m.id; });
   if (m.photo) trashPhotos([m.photo]);
+  if (m.avVideo) trashPhotos([m.avVideo]);
   if (m.folder) { try { DriveApp.getFolderById(m.folder).setTrashed(true); } catch (e) {} }
 }
 /* finds anything that no longer belongs to something and removes it (rows in the sheet, files in Drive; Drive items go to the bin for 30 days) */
 function runCleanup() {
   const members = {}, posts = {}, keep = {}, folders = {}, out = {};
-  readAll('Members').forEach(function (m) { members[m.id] = 1; if (m.photo) keep[m.photo] = 1; if (m.folder) folders[m.folder] = 1; });
+  readAll('Members').forEach(function (m) { members[m.id] = 1; if (m.photo) keep[m.photo] = 1; if (m.avVideo) keep[m.avVideo] = 1; if (m.folder) folders[m.folder] = 1; });
   if (!Object.keys(members).length) throw new Error('No people found, nothing was removed');
   readAll('Messages').forEach(function (m) { if (m.photo) keep[m.photo] = 1; });
-  readAll('Posts').forEach(function (p) { posts[p.id] = 1; String(p.photo || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); });
+  readAll('Posts').forEach(function (p) { posts[p.id] = 1; String(p.photo || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); String(p.video || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); });
   out.comments = purgeRows('Comments', function (c) { return !posts[c.postId] || !members[c.by]; });
   out.reactions = purgeRows('Reactions', function (x) { return !posts[x.postId] || !members[x.by]; });
   out.posts = purgeRows('Posts', function (p) { return !members[p.by]; });
@@ -538,9 +544,24 @@ function upload(me, dataUrl) {
   const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], stamp + '.jpg');
   return { id: memberFolder(me).createFile(blob).getId() };
 }
+function uploadVideo(me, dataUrl) {
+  const m = /^data:video\/(mp4|webm|quicktime);base64,(.+)$/.exec(String(dataUrl || ''));
+  if (!m) throw new Error('That is not a video');
+  if (m[2].length > 11000000) throw new Error('Video is too large, pick a shorter one');
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HHmmss'), ext = m[1] === 'webm' ? 'webm' : m[1] === 'quicktime' ? 'mov' : 'mp4';
+  const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), 'video/' + m[1], stamp + '.' + ext);
+  return { id: memberFolder(me).createFile(blob).getId() };
+}
+function vid(id, me) {
+  // A post video or someone's moving profile photo.
+  if (!readAll('Posts').some(function (p) { return String(p.video || '').split(',').indexOf(id) >= 0; }) &&
+      !readAll('Members').some(function (m) { return m.avVideo === id; })) throw new Error('Not found');
+  const b = DriveApp.getFileById(id).getBlob();
+  return { dataUrl: 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()) };
+}
 function img(id, me) {
   // A post photo or someone's profile photo.
-  if (!readAll('Posts').some(function (p) { return String(p.photo || '').split(',').indexOf(id) >= 0; }) &&
+  if (!readAll('Posts').some(function (p) { return String(p.photo || '').split(',').indexOf(id) >= 0 || String(p.video || '').split(',').indexOf(id) >= 0; }) &&
       !readAll('Members').some(function (m) { return m.photo === id; }) &&
       !readAll('Messages').some(function (m) { return m.photo === id && (m.to === 'all' || m.by === me.id || m.to === me.id); })) throw new Error('Not found');
   const b = DriveApp.getFileById(id).getBlob();
@@ -600,7 +621,7 @@ function announce(me, table, r, old) {
   const tagged = String(r.tags || '').split(',').filter(function (x) { return x && x !== me.id; }), notTagged = function (ids) { return ids.filter(function (x) { return tagged.indexOf(x) < 0; }); };
   if (tagged.length && !old && (table === 'Posts' || table === 'Comments' || (table === 'Messages' && r.to === 'all')))
     push(tagged, who + ' mentioned you ' + (table === 'Posts' ? 'in a post' : table === 'Comments' ? 'in a comment' : 'in the family chat'), r.text || '📷 Photo', table === 'Messages' ? 'chat:all' : 'post:' + (table === 'Posts' ? r.id : r.postId));
-  if (table === 'Posts' && !old) push(notTagged(everyoneBut(me.id)), who + (r.photo ? (String(r.photo).split(',').length > 1 ? ' shared ' + String(r.photo).split(',').length + ' photos' : ' shared a photo') : ' shared an update'), r.text || 'Tap to see it.', 'post:' + r.id);
+  if (table === 'Posts' && !old) push(notTagged(everyoneBut(me.id)), who + (r.video ? ' shared a video' : r.photo ? (String(r.photo).split(',').length > 1 ? ' shared ' + String(r.photo).split(',').length + ' photos' : ' shared a photo') : ' shared an update'), r.text || 'Tap to see it.', 'post:' + r.id);
   else if ((table === 'Comments' || table === 'Reactions') && !old) {
     const p = findBy('Posts', r.postId);
     if (p && p.by !== me.id && tagged.indexOf(p.by) < 0) push([p.by], who + (table === 'Comments' ? ' commented on your post' : ' loved your post'), table === 'Comments' ? r.text : (p.text || 'Your photo'), 'post:' + p.id);
