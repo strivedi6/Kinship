@@ -834,6 +834,7 @@ body.tv :focus{outline:.28vw solid var(--accent);outline-offset:.3vw}body.tv inp
 .hdfs{display:flex;gap:6px;margin:0 8px}.hdfs button{border:0;border-radius:12px;padding:8px 14px;background:var(--fill3);font-weight:700;font-size:16px;color:var(--ink)}
 #sheet.hd-on{background:linear-gradient(180deg,#F5D79B,#E9BE78)!important;color:#5B2511;-webkit-backdrop-filter:none;backdrop-filter:none}#sheet.hd-on .sh h2{color:#5B2511}#sheet.hd-on .x{background:rgba(120,70,10,.16);color:#5B2511;box-shadow:none}
 #sheet.hd-on .hd{margin:0;padding:6px 0 14px;background:none;border-radius:0}#sheet.hd-on .hdk{margin:4px 0 16px}
+.hdl{display:block;margin:2px auto 12px;border:0;border-radius:999px;padding:12px 26px;background:#8E1F12;color:#fff;font-size:18px;font-weight:700;box-shadow:0 4px 12px rgba(142,31,18,.28)}.hdl:active{transform:scale(.97)}
 </style>
 <style>.thdot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px var(--card),0 0 0 1px var(--sep)}</style>
 <script>
@@ -1278,6 +1279,29 @@ function hdHome(){
   const l = HD.rows.filter(r => pDate(r.d) >= t0 && HD.txt.ev[r.e]).slice(0, 5).map(r => { const d = pDate(r.d), m = HD.txt.ev[r.e]; return { d, emoji:m.e, title:m.t, sub:'', hd:r.d + '|' + r.e }; });
   return `<div class="col"><div class="sec"><h2>Hindu festivals</h2><a onclick="st.calSeg='cele';st.hdSeg='all';go('cal')">All dates</a></div><div class="card">${l.length ? l.map(evRow).join('') : '<div class="empty">Nothing coming up.</div>'}</div></div>`;
 }
+/* ---- read aloud (Hindi voice of the phone), for the festival sheet and the katha only ---- */
+const HD_CAN_SAY = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+function hdStop(){ if (!HD_CAN_SAY || !HD.say) return; HD.say = 0; try { speechSynthesis.cancel(); } catch(e){} const b = document.getElementById('hdListen'); if (b) b.innerHTML = b.dataset.idle; }
+function hdSay(ms){ const p = hdP(ms), h = p.h % 12 || 12, per = p.h < 5 ? 'रात' : p.h < 12 ? 'सुबह' : p.h < 16 ? 'दोपहर' : p.h < 19 ? 'शाम' : 'रात'; return per + ' ' + h + ' बजकर ' + Number(p.minute) + ' मिनट'; }
+function hdSayD(ms){ const p = hdP(ms); return p.day + ' ' + HMON[p.month - 1] + ' ' + p.year; }
+function hdScript(kind, key){
+  const r = hdRow(key), m = r && HD.txt.ev[r.e]; if (!m) return [];
+  if (kind === 'k'){ const kt = HD.txt.kt[m.k]; return kt ? [kt.t, kt.s, ...kt.p] : []; }
+  const t = r.t || [], tn = hdTithi(r.e), d0 = pDate(r.d), out = [m.t + ', ' + hdWd(r.d) + ', ' + d0.getDate() + ' ' + HMON[d0.getMonth()] + ' ' + d0.getFullYear() + ' को'];
+  if (r.e.startsWith('ek_') && t.length >= 3) out.push(hdSayD(t[0]) + ' को पारण का समय, ' + hdSay(t[0]) + ' से ' + hdSay(t[1]) + ' तक। द्वादशी तिथि ' + hdSay(t[2]) + ' पर समाप्त होगी।');
+  else for (const w of m.w || []){ const a = w[1].map(i => t[i]).filter(Boolean); if (a.length) out.push(w[0] + ', ' + (a.length > 1 ? hdSay(a[0]) + ' से ' + hdSay(a[1]) + ' तक' : hdSay(a[0]))); }
+  if (r.ts) out.push(tn + ' तिथि ' + hdSayD(r.ts) + ' को ' + hdSay(r.ts) + ' से शुरू होकर ' + hdSayD(r.te) + ' को ' + hdSay(r.te) + ' तक रहेगी।');
+  out.push(m.d); return out;
+}
+function hdListen(kind, key){
+  if (!HD_CAN_SAY) return; if (HD.say){ hdStop(); return; }
+  const parts = hdScript(kind, key); if (!parts.length) return;
+  const b = document.getElementById('hdListen'), vs = speechSynthesis.getVoices(), v = vs.find(x => /^hi/i.test(x.lang)) || null; HD.say = Date.now(); const mine = HD.say;
+  if (b) b.innerHTML = '⏹ रोकें';
+  parts.forEach((txt, i) => { const u = new SpeechSynthesisUtterance(txt); u.lang = 'hi-IN'; if (v) u.voice = v; u.rate = 0.9; u.onend = () => { if (i === parts.length - 1 && HD.say === mine) hdStop(); }; u.onerror = () => { if (HD.say === mine) hdStop(); }; try { speechSynthesis.speak(u); } catch(e){ hdStop(); } });
+}
+const hdBtn = (kind, key, label) => HD_CAN_SAY ? `<button class="hdl" id="hdListen" data-idle="🔊 ${label}" onclick="hdListen('${kind}','${key}')">🔊 ${label}</button>` : '';
+if (typeof speechSynthesis !== 'undefined') try { speechSynthesis.getVoices(); } catch(e){}
 function hinduSheet(key){
   const r = hdRow(key), m = r && HD.txt && HD.txt.ev[r.e]; if (!r || !m) return;
   const tn = hdTithi(r.e), t = r.t || [], d0 = pDate(r.d), hl = [];
@@ -1295,7 +1319,7 @@ function hinduSheet(key){
   if (r.ts) lines = `<div class="tl">${tn ? tn + ' ' : ''}तिथि प्रारम्भ - ${hdD(r.ts)} को ${hdT(r.ts)} बजे</div><div class="tl">${tn ? tn + ' ' : ''}तिथि समाप्त - ${hdD(r.te)} को ${hdT(r.te)} बजे</div>`;
   const kt = m.k && HD.txt.kt[m.k];
   openSheet(() => `<div class="sh"><h2>${esc(m.e)} ${esc(m.t)}</h2><button class="x" onclick="closeSheet()">×</button></div>
-  <div class="hd"><div class="hdh">${esc(m.t)} <b>${hdWd(r.d)}, ${d0.getDate()} ${MON[d0.getMonth()]} ${d0.getFullYear()}</b> को</div>${hl.join('')}${lines}
+  <div class="hd">${hdBtn('d', key, 'सुनें')}<div class="hdh">${esc(m.t)} <b>${hdWd(r.d)}, ${d0.getDate()} ${MON[d0.getMonth()]} ${d0.getFullYear()}</b> को</div>${hl.join('')}${lines}
   <p class="hdn">${esc(m.d)}</p><div class="hdc">समय ${esc(HD.city)} के अनुसार</div></div>
   ${kt ? `<div class="hdk" onclick="kathaSheet('${key}')"><span>📖</span><div><b>${esc(kt.t.replace(/ कथा.*$/, '') + ' कथा')}</b><div>${esc(kt.s)}</div></div></div>` : ''}`);
   $('#sheet').classList.add('hd-on');
@@ -1304,7 +1328,7 @@ function kathaSheet(key){
   const r = hdRow(key), m = r && HD.txt.ev[r.e], kt = m && HD.txt.kt[m.k]; if (!kt) return;
   const fs = LS.get('hdfs') || 20;
   openSheet(() => `<div class="sh"><button class="x" style="margin-right:auto" onclick="hinduSheet('${key}')">‹</button><div class="hdfs"><button onclick="LS.set('hdfs',Math.max(16,(LS.get('hdfs')||20)-2));kathaSheet('${key}')">अ−</button><button onclick="LS.set('hdfs',Math.min(32,(LS.get('hdfs')||20)+2));kathaSheet('${key}')">अ+</button></div><button class="x" onclick="closeSheet()">×</button></div>
-  <div class="hd kt" style="font-size:${fs}px"><h3>${esc(kt.t)}</h3><h4>${esc(kt.s)}</h4>${kt.p.map(x => `<p>${esc(x)}</p>`).join('')}</div>`);
+  <div class="hd kt" style="font-size:${fs}px"><h3>${esc(kt.t)}</h3><h4>${esc(kt.s)}</h4>${hdBtn('k', key, 'कथा सुनें')}${kt.p.map(x => `<p>${esc(x)}</p>`).join('')}</div>`);
   $('#sheet').classList.add('hd-on');
 }
 
@@ -2569,8 +2593,8 @@ function paintSheet(){
 }
 let sheetCloseT = 0;
 function sheetFinish(){ clearTimeout(sheetCloseT); sheetCloseT = 0; const w = $('#sheetWrap'), sh = $('#sheet'); w.classList.remove('on'); w.style.opacity = w.style.transition = w.style.backgroundColor = w.style.backdropFilter = w.style.webkitBackdropFilter = ''; sh.style.transform = ''; sh.style.transition = ''; }
-function openSheet(fn, live){ const sh = $('#sheet'); if (sheetCloseT){ sheetFinish(); void sh.offsetWidth; } sh.classList.remove('hd-on'); sh.style.transform = ''; sh.style.transition = ''; sheetFn = fn; sheetLive = !!live; lockPage(true); paintSheet(); $('#sheetWrap').classList.add('on'); sh.scrollTop = 0; loadPhotos(); Motion.arm(sh); hapticPulse(10); }
-function closeSheet(){ sheetFn = null; $('#sheetActs').innerHTML = ''; lockPage(false); const w = $('#sheetWrap'), sh = $('#sheet'); if (!w.classList.contains('on') || sheetCloseT){ if (!sheetCloseT) sheetFinish(); return; } const dragged = !!sh.style.transform; sh.style.transition = 'transform .5s ' + (dragged ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.5,0,.3,1)'); sh.style.transform = 'translateY(calc(100% + 40px))'; w.style.transition = 'background-color .5s ease, backdrop-filter .5s ease, -webkit-backdrop-filter .5s ease'; w.style.backgroundColor = 'rgba(0,0,0,0)'; w.style.webkitBackdropFilter = w.style.backdropFilter = 'blur(0px)'; sheetCloseT = setTimeout(sheetFinish, 540); hapticPulse(10); }
+function openSheet(fn, live){ hdStop(); const sh = $('#sheet'); if (sheetCloseT){ sheetFinish(); void sh.offsetWidth; } sh.classList.remove('hd-on'); sh.style.transform = ''; sh.style.transition = ''; sheetFn = fn; sheetLive = !!live; lockPage(true); paintSheet(); $('#sheetWrap').classList.add('on'); sh.scrollTop = 0; loadPhotos(); Motion.arm(sh); hapticPulse(10); }
+function closeSheet(){ hdStop(); sheetFn = null; $('#sheetActs').innerHTML = ''; lockPage(false); const w = $('#sheetWrap'), sh = $('#sheet'); if (!w.classList.contains('on') || sheetCloseT){ if (!sheetCloseT) sheetFinish(); return; } const dragged = !!sh.style.transform; sh.style.transition = 'transform .5s ' + (dragged ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.5,0,.3,1)'); sh.style.transform = 'translateY(calc(100% + 40px))'; w.style.transition = 'background-color .5s ease, backdrop-filter .5s ease, -webkit-backdrop-filter .5s ease'; w.style.backgroundColor = 'rgba(0,0,0,0)'; w.style.webkitBackdropFilter = w.style.backdropFilter = 'blur(0px)'; sheetCloseT = setTimeout(sheetFinish, 540); hapticPulse(10); }
 const LAUREL = side => `<svg class="laurel ${side}" viewBox="0 0 40 90" aria-hidden="true"><g fill="currentColor"><path d="M30 86C14 70 8 48 14 24c1-5 3-10 6-14-6 18-6 40 2 58 3 7 6 12 8 14z" opacity=".8"/><ellipse cx="10" cy="62" rx="4" ry="9" transform="rotate(-35 10 62)"/><ellipse cx="7" cy="46" rx="4" ry="9" transform="rotate(-15 7 46)"/><ellipse cx="9" cy="30" rx="3.5" ry="8.5" transform="rotate(10 9 30)"/><ellipse cx="15" cy="16" rx="3" ry="8" transform="rotate(30 15 16)"/><ellipse cx="22" cy="74" rx="3.5" ry="8" transform="rotate(-60 22 74)"/></g></svg>`;
 function profileSheet(id){
   openSheet(() => { const m = M(id); if (!m) return '<div class="empty">Not found.</div>';
