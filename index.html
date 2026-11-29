@@ -1004,7 +1004,7 @@ window.addEventListener('offline', () => { Net.set(true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && st.db && st.token && OB.q.length) sync().catch(() => {}); });
 setInterval(() => { if (OB.q.length && st.db && st.token && navigator.onLine !== false) sync().catch(() => {}); }, 20000);
 const normDb = d => { if (d){ d.messages = d.messages || []; d.wishes = d.wishes || []; } return d; };
-function useData(d){ normDb(d); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); hdWarm(); setTimeout(() => { try { hdLoad(); } catch(e){} }, 0); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
+function useData(d){ normDb(d); setTimeout(maybePushAsk, 3500); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); hdWarm(); setTimeout(() => { try { hdLoad(); } catch(e){} }, 0); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
 /* A session ended: clear the stored app shell and reload, so the newest version comes in with the next sign-in. */
 async function freshReload(){ try { if (window.caches){ const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('kinship-')).map(k => caches.delete(k))); } } catch(e){} location.reload(); }
 let syncing = null;
@@ -1177,6 +1177,20 @@ async function pushEnable(){
     toast(pushIsOn() ? 'Notifications are on' : 'Notifications are blocked. Allow them in your device settings.');
   } catch(e){ toast('Could not turn on notifications'); }
   if (sheetFn) paintSheet();
+}
+
+/* a friendly one-time-per-few-days ask to turn notifications on, for people who have not decided yet */
+function maybePushAsk(){
+  try {
+    if (DEMO || TV_ON || !st.token || !st.db || !st.db.me || st.pushAsked || sheetFn || $('.celebrate') || document.hidden) return;
+    if (!/^[0-9a-f-]{36}$/i.test(pushAppId()) || typeof Notification === 'undefined' || Notification.permission !== 'default') return;   // already on, blocked, or not possible here
+    const last = Number(LS.get('pushAsk')) || 0; if (Date.now() - last < 3 * 864e5) return;
+    st.pushAsked = 1; LS.set('pushAsk', Date.now());                                                   // any way of closing it counts as "not now"
+    openSheet(() => `<div class="sh"><h2>Stay in the loop</h2><button class="x" onclick="closeSheet()">×</button></div>
+      <div style="text-align:center;padding:2px 20px 14px"><div style="font-size:64px;line-height:1.2">🔔</div><div class="b" style="font-size:21px;margin:6px 0 8px">Never miss a special moment</div>
+      <p class="muted" style="margin:0;line-height:1.5">Get a gentle notice on birthdays, anniversaries, flights, family dates and festival days, plus new messages and photos from the family.</p></div>
+      <div style="padding:0 16px 6px"><button class="btn block" onclick="closeSheet();pushEnable()">Turn on notifications</button><button class="btn ghost block" style="margin-top:6px" onclick="closeSheet()">Not now</button></div>`);
+  } catch(e){}
 }
 
 /* ---------- relationships ---------- */
