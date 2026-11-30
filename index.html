@@ -123,6 +123,7 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .pc-text{background:var(--fill3);border-radius:20px;padding:14px 16px}.pc-text .cap{margin:0}
 .pc-acts{display:flex;align-items:center;gap:18px;padding:14px 4px 0}
 .pc-acts button{display:inline-flex;align-items:center;gap:7px;font-size:16px;color:var(--ink);background:none;padding:0;min-height:30px}
+.pc-tg{margin-left:auto;display:flex;align-items:center}.pc-tg .av{box-shadow:0 0 0 2px var(--card,var(--bg2,#1c1c1e))}.pc-tgn{margin-left:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .pc-acts button.on svg{animation:heartPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes heartPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
 .pc .cap{margin:10px 4px 0;font-size:16px;line-height:23px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -940,6 +941,7 @@ const DEMO = !/^https:\/\/script\.google(usercontent)?\.com\//.test(CONFIG.API_U
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- @tags: type @ in a post, comment or the family chat to tag someone ---------- */
+const tagStack = p => { const tg = ids(p.tags).map(i => M(i)).filter(Boolean); if (!tg.length) return ''; return `<div class="pc-tg" aria-label="Tagged: ${esc(tg.map(first).join(', '))}">${tg.slice(0, 4).map((m, i) => `<span style="margin-left:${i ? -9 : 0}px">${av(m, 28)}</span>`).join('')}${tg.length > 4 ? `<span class="pc-tgn">+${tg.length - 4}</span>` : ''}</div>`; };
 const tagsOf = text => { const t = String(text || '').toLowerCase(); if (t.indexOf('@') < 0) return ''; return st.db.members.filter(m => m.id !== st.db.me && m.name && t.indexOf('@' + String(m.name).toLowerCase()) >= 0).map(m => m.id).join(','); };
 const mt = (text, tags) => { let h = esc(text); String(tags || '').split(',').map(M).filter(Boolean).sort((a, b) => b.name.length - a.name.length).forEach(m => { const n = esc('@' + m.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); h = h.replace(new RegExp('(' + n + ')', 'gi'), `<b class="tag" onclick="event.stopPropagation();profileSheet('${m.id}')">$1</b>`); }); return h; };
 const Mention = (() => {
@@ -1729,7 +1731,7 @@ function postCard(p){
       : pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
       : pics.length ? `<div class="pc-car"><div class="pc-track" onscroll="carDots(this)">${pics.map((id, i) => `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',${i})" aria-label="Open photo ${i + 1}"><img data-photo="${esc(id)}" alt="" draggable="false"></button>`).join('')}</div><span class="pc-count">1/${pics.length}</span><div class="dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`
       : t ? `<div class="pc-text">${cap}</div>` : ''}
-    <div class="pc-acts"><button class="${mine ? 'on' : ''}" onclick="react('${p.id}')" aria-label="Love">${mine ? ICO_HEART_F : ICO_HEART_O}<span>${rs.length ? kfmt(rs.length) : ''}</span></button><button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}<span>${cs ? kfmt(cs) : ''}</span></button></div>
+    <div class="pc-acts"><button class="${mine ? 'on' : ''}" onclick="react('${p.id}')" aria-label="Love">${mine ? ICO_HEART_F : ICO_HEART_O}<span>${rs.length ? kfmt(rs.length) : ''}</span></button><button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}<span>${cs ? kfmt(cs) : ''}</span></button>${tagStack(p)}</div>
     ${(pics.length || vd) && t ? cap : ''}
   </article>`;
 }
