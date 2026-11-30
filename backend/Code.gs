@@ -12,7 +12,7 @@ const MEDIA_FOLDER_ID = '1Nr_Q34Kr27e9RV5KPkL0VA6Ye0Ty8UnG';
 
 const SCHEMA = {
   Members: ['id','name','nick','gender','role','birth','passed','country','city','tz','fatherId','motherId','spouseId','anniv','avatar','about','favFood','favColor','hobby','askMe','by','ts','folder','pinHash','salt','fails','lockUntil','pinLen','viewOnly','photo','religion','avVideo'],
-  Posts: ['id','by','text','photo','ts','tags','video'],
+  Posts: ['id','by','text','photo','ts','tags','video','edited'],
   Comments: ['id','postId','by','text','ts','tags'],
   Reactions: ['id','postId','by','emoji','ts'],
   Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo','toCountry'],
@@ -384,7 +384,8 @@ function put(me, table, row) {
     case 'Posts': case 'Comments':
       ownerOnly(me, old); r.by = old ? old.by : me.id;
       if (table === 'Posts') { r.photo = String(r.photo || '').split(',').filter(String).slice(0, 5).join(','); r.video = String(r.video || '').split(',').filter(function (x) { return /^[A-Za-z0-9_-]{10,80}$/.test(x); }).slice(0, 2).join(','); }
-      r.tags = mentionIds(r.text, me.id);
+      r.tags = mentionIds(r.text, old ? old.by : me.id);   // an admin editing someone's post does not tag the poster in their own post
+      if (table === 'Posts') r.edited = old ? (String(old.text || '') !== String(r.text || '') ? '1' : (old.edited || '')) : '';
       break;
     case 'Reactions':
       r.by = me.id; r.id = r.postId + '_' + me.id; break;
@@ -620,6 +621,12 @@ function niceDate(d) { const p = String(d).split('-'); return p.length === 3 ? N
 function announce(me, table, r, old) {
   const who = shortName(me);
   const tagged = String(r.tags || '').split(',').filter(function (x) { return x && x !== me.id; }), notTagged = function (ids) { return ids.filter(function (x) { return tagged.indexOf(x) < 0; }); };
+  if (old && table === 'Posts') {   // edited post: only people who were not tagged before are told
+    const before = String(old.tags || '').split(','), fresh = tagged.filter(function (x) { return before.indexOf(x) < 0; });
+    const poster = readAll('Members').filter(function (m) { return m.id === old.by; })[0];
+    if (fresh.length) push(fresh, shortName(poster || me) + ' mentioned you in a post', r.text || 'Tap to see it.', 'post:' + r.id);
+    return;
+  }
   if (tagged.length && !old && (table === 'Posts' || table === 'Comments' || (table === 'Messages' && r.to === 'all')))
     push(tagged, who + ' mentioned you ' + (table === 'Posts' ? 'in a post' : table === 'Comments' ? 'in a comment' : 'in the family chat'), r.text || '📷 Photo', table === 'Messages' ? 'chat:all' : 'post:' + (table === 'Posts' ? r.id : r.postId));
   if (table === 'Posts' && !old) push(notTagged(everyoneBut(me.id)), who + (r.video ? ' shared a video' : r.photo ? (String(r.photo).split(',').length > 1 ? ' shared ' + String(r.photo).split(',').length + ' photos' : ' shared a photo') : ' shared an update'), r.text || 'Tap to see it.', 'post:' + r.id);
