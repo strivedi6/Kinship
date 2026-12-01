@@ -384,7 +384,11 @@ function put(me, table, row) {
     case 'Posts': case 'Comments':
       ownerOnly(me, old); r.by = old ? old.by : me.id;
       if (table === 'Posts') { r.photo = String(r.photo || '').split(',').filter(String).slice(0, 5).join(','); r.video = String(r.video || '').split(',').filter(function (x) { return /^[A-Za-z0-9_-]{10,80}$/.test(x); }).slice(0, 2).join(','); }
-      r.tags = mentionIds(r.text, old ? old.by : me.id);   // an admin editing someone's post does not tag the poster in their own post
+      if (table === 'Posts') {   // @mentions plus the people picked in the "who is in this post" popup (real members only, never the poster)
+        const poster = old ? old.by : me.id, real = {}; readAll('Members').forEach(function (m) { real[m.id] = 1; });
+        const picks = String(r.tags || '').split(',').filter(function (x) { return x && x !== poster && real[x]; }), ment = mentionIds(r.text, poster).split(',').filter(String);
+        r.tags = picks.concat(ment.filter(function (x) { return picks.indexOf(x) < 0; })).slice(0, 40).join(',');
+      } else r.tags = mentionIds(r.text, old ? old.by : me.id);
       if (table === 'Posts') r.edited = old ? (String(old.text || '') !== String(r.text || '') ? '1' : (old.edited || '')) : '';
       break;
     case 'Reactions':
@@ -624,11 +628,11 @@ function announce(me, table, r, old) {
   if (old && table === 'Posts') {   // edited post: only people who were not tagged before are told
     const before = String(old.tags || '').split(','), fresh = tagged.filter(function (x) { return before.indexOf(x) < 0; });
     const poster = readAll('Members').filter(function (m) { return m.id === old.by; })[0];
-    if (fresh.length) push(fresh, shortName(poster || me) + ' mentioned you in a post', r.text || 'Tap to see it.', 'post:' + r.id);
+    if (fresh.length) push(fresh, shortName(poster || me) + ' tagged you in a post', r.text || 'Tap to see it.', 'post:' + r.id);
     return;
   }
   if (tagged.length && !old && (table === 'Posts' || table === 'Comments' || (table === 'Messages' && r.to === 'all')))
-    push(tagged, who + ' mentioned you ' + (table === 'Posts' ? 'in a post' : table === 'Comments' ? 'in a comment' : 'in the family chat'), r.text || '📷 Photo', table === 'Messages' ? 'chat:all' : 'post:' + (table === 'Posts' ? r.id : r.postId));
+    push(tagged, who + (table === 'Posts' ? ' tagged you in a post' : table === 'Comments' ? ' mentioned you in a comment' : ' mentioned you in the family chat'), r.text || (r.video ? '🎬 Video' : '📷 Photo'), table === 'Messages' ? 'chat:all' : 'post:' + (table === 'Posts' ? r.id : r.postId));
   if (table === 'Posts' && !old) push(notTagged(everyoneBut(me.id)), who + (r.video ? ' shared a video' : r.photo ? (String(r.photo).split(',').length > 1 ? ' shared ' + String(r.photo).split(',').length + ' photos' : ' shared a photo') : ' shared an update'), r.text || 'Tap to see it.', 'post:' + r.id);
   else if ((table === 'Comments' || table === 'Reactions') && !old) {
     const p = findBy('Posts', r.postId);

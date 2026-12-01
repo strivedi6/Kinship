@@ -123,6 +123,11 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .pc-text{background:var(--fill3);border-radius:20px;padding:14px 16px}.pc-text .cap{margin:0}
 .pc-acts{display:flex;align-items:center;gap:18px;padding:14px 4px 0}
 .pc-acts button{display:inline-flex;align-items:center;gap:7px;font-size:16px;color:var(--ink);background:none;padding:0;min-height:30px}
+.tagpop{position:fixed;inset:0;z-index:180;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.tagpop.in{opacity:1}
+.tp-card{width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;background:var(--sheet,var(--card));border-radius:28px 28px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 16px);transform:translateY(30px);transition:transform .25s cubic-bezier(.2,.9,.3,1)}.tagpop.in .tp-card{transform:none}
+.tp-card h3{margin:0;font-size:21px}.tp-card p{margin:4px 0 12px;color:var(--muted);font-size:14px}.tp-g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;overflow:auto;padding:4px 0 14px;flex:1;min-height:0}
+.tp-m{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;padding:2px;font-size:12.5px;color:var(--ink)}.tp-m .av{box-shadow:0 0 0 3px transparent;transition:box-shadow .15s}.tp-m.on .av{box-shadow:0 0 0 3px var(--accent)}.tp-m span{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-m i{position:absolute;top:0;right:8px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-size:13px;line-height:20px;transform:scale(0);transition:transform .18s cubic-bezier(.2,1.6,.4,1)}.tp-m.on i{transform:scale(1)}.tp-ok{margin-top:4px}.tp-no{margin-top:8px}
 .pc-tg{margin-left:auto;display:flex;align-items:center}.pc-tg .av{box-shadow:0 0 0 2px var(--card,var(--bg2,#1c1c1e))}.pc-tgn{margin-left:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .pc-acts button.on svg{animation:heartPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes heartPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
@@ -1742,7 +1747,7 @@ function editPost(id){
 function submitEditPost(ev, id){
   ev.preventDefault(); const p = st.db.posts.find(x => x.id === id), text = ev.target.text.value.trim();
   if (!p) return false; if (!text && !p.photo && !p.video){ toast('Write something first'); return false; }
-  closeSheet(); if (text !== String(p.text || '').trim()) save('Posts', { id, text, tags: tagsOf(text) }).catch(() => {}); return false;
+  askTags(text, ids(p.tags), p.by, tg => { closeSheet(); const tags = tg.join(','); if (text !== String(p.text || '').trim() || tags !== ids(p.tags).join(',')) save('Posts', { id, text, tags }).catch(() => {}); }, 'Save'); return false;
 }
 function postMenu(id){
   const p = st.db.posts.find(x => x.id === id); if (!p) return;
@@ -1846,19 +1851,35 @@ async function pickPhotos(inp){
   for (const f of files.slice(0, room)){ try { pendingPhotos.push(await compress(f, 1280, .72)); drawPicks(); } catch(e){ toast(e.message); } }
 }
 async function pickPostVideo(inp){ const f = inp.files[0]; inp.value = ''; if (!f) return; const r = await vEdit(f, 'post'); if (r){ pendingVideo = r; pendingPhotos = []; drawPicks(); } }
+/* popup: who is in this post? Starts with the people already @mentioned (and, when editing, already tagged). */
+function askTags(text, already, byId, done, okLabel){
+  const pre = new Set([...ids(tagsOf(text)), ...already]), pick = new Set(pre), list = st.db.members.filter(m => m.id !== byId && !m.passed);
+  list.sort((a, b) => (pre.has(b.id) - pre.has(a.id)) || String(a.name).localeCompare(String(b.name)));
+  const el = document.createElement('div'); el.className = 'tagpop';
+  const draw = () => { el.querySelector('.tp-g').innerHTML = list.map(m => `<button type="button" class="tp-m ${pick.has(m.id) ? 'on' : ''}" data-id="${m.id}">${av(m, 52)}<span>${esc(first(m))}</span><i>✓</i></button>`).join(''); loadPhotos();
+    el.querySelector('.tp-ok').textContent = (okLabel || 'Post') + (pick.size ? ` · ${pick.size} tagged` : ''); };
+  el.innerHTML = `<div class="tp-card" role="dialog" aria-label="Tag people"><h3>Who is in this post?</h3><p>Tag them so they get a notification and see themselves on it.</p><div class="tp-g"></div><button type="button" class="btn block tp-ok"></button><button type="button" class="btn line block tp-no">Back</button></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('in')); draw();
+  const close = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 200); };
+  el.addEventListener('click', e => { const b = e.target.closest('.tp-m'); if (b){ const id = b.dataset.id; pick.has(id) ? pick.delete(id) : pick.add(id); Motion.haptic(); draw(); return; }
+    if (e.target.closest('.tp-ok')){ close(); done([...pick]); } else if (e.target.closest('.tp-no') || e.target === el) close(); });
+}
 function submitPost(ev){
   const text = ev.target.text.value.trim(); if (!text && !pendingPhotos.length && !pendingVideo){ ev.preventDefault(); return false; }
+  ev.preventDefault(); askTags(text, [], st.db.me, tg => doPost(ev, text, tg.join(','))); return false;
+}
+function doPost(ev, text, tags){
   const pics = pendingPhotos.slice(0, MAX_PICS), pv = pendingVideo;
   if (pv){ busy(ev, async () => {
     const poster = await api('upload', { dataUrl: pv.poster }), up = await api('uploadVideo', { dataUrl: pv.video });
     photoMem.set(poster.id, Promise.resolve(pv.poster)); vidMem.set(up.id, Promise.resolve(pv.url));
-    closeSheet(); st.tab = 'feed'; await save('Posts', { text, photo: '', video: up.id + ',' + poster.id, tags: tagsOf(text) });
+    closeSheet(); st.tab = 'feed'; await save('Posts', { text, photo: '', video: up.id + ',' + poster.id, tags });
   }, 'Uploading video…'); return false; }
   busy(ev, async () => {
     const ids = [];
     for (let i = 0; i < pics.length; i++){ const b = ev.target.querySelector('button:not([type=button])'); if (b && pics.length > 1) b.textContent = `Uploading ${i + 1} of ${pics.length}…`;
       const up = await api('upload', { dataUrl: pics[i] }); ids.push(up.id); photoMem.set(up.id, Promise.resolve(pics[i])); }
-    closeSheet(); st.tab = 'feed'; await save('Posts', { text, photo: ids.join(','), tags: tagsOf(text) });
+    closeSheet(); st.tab = 'feed'; await save('Posts', { text, photo: ids.join(','), tags });
   }, pics.length > 1 ? 'Uploading photos…' : 'Sharing…');
   return false;
 }
