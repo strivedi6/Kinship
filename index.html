@@ -133,9 +133,9 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .fp-r{display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;padding:3px;box-sizing:border-box;background:var(--sep);transition:background .2s,transform .2s}.fp-r .av{box-shadow:0 0 0 3px var(--page)}.fp.on .fp-r{background:linear-gradient(135deg,#0A84FF,#BF5AF2,#FF9F0A);transform:scale(1.04)}
 .fp-all{font-weight:800;font-size:15px;color:var(--ink);background:var(--card)}.fp.on .fp-all{color:#fff}
 .feedbar{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}.seg2{display:flex;background:var(--card);border-radius:12px;padding:3px}.seg2 button{width:38px;height:30px;border-radius:9px;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center}.seg2 button.on{background:var(--sep);color:var(--ink)}
-.ftgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:14px}.ft{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--card);padding:0;display:block}.ft>img{width:100%;height:100%;object-fit:cover;display:block}
-.ft-t{position:absolute;inset:0;padding:10px 10px 36px;display:flex;align-items:center;color:#fff;font-size:13px;line-height:1.25;font-weight:600;text-align:left}.ft-t span{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.ft-b{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}.ft-a{position:absolute;left:6px;bottom:6px}.ft-a .av{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.ftgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:14px}.ft{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--card);padding:0;display:block}.ft>img{width:100%;height:100%;object-fit:cover;display:block}
+.ft-t{position:absolute;inset:0;padding:12px;display:flex;align-items:center;color:#fff;font-size:13px;line-height:1.25;font-weight:600;text-align:left}.ft-t span{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.ft-b{position:absolute;top:8px;right:8px;width:22px;height:22px;flex:none;border-radius:50%;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}.ft-b svg{width:12px;height:12px;display:block}.ft-a{position:absolute;left:6px;bottom:6px}.ft-a .av{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 .pc-tg{margin-left:auto;display:flex;align-items:center}.pc-tg .av{box-shadow:0 0 0 2px var(--card,var(--bg2,#1c1c1e))}.pc-tgn{margin-left:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .pc-acts button.on svg{animation:heartPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes heartPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
@@ -1166,7 +1166,7 @@ async function prefetchPhotos(){
     }
   } finally { prefetching = false; }
 }
-function loadPhotos(){ try { loadVids(); } catch(e){} document.querySelectorAll('img[data-photo]').forEach(el => { const id = el.dataset.photo; el.removeAttribute('data-photo'); getPhoto(id).then(d => { if (d) el.src = d; }).catch(() => {}); }); }
+function loadPhotos(){ try { loadVids(); } catch(e){} document.querySelectorAll('img[data-photo]').forEach(el => { const id = el.dataset.photo; el.removeAttribute('data-photo'); getPhoto(id).then(d => { if (d){ if (el.dataset.vp) el.addEventListener('load', () => fixPoster(el), { once:true }); el.src = d; } }).catch(() => {}); }); }
 
 /* ---------- videos: trim and crop on the phone, small files, kept on the device once downloaded ---------- */
 const vidMem = new Map(), VID_MAX_POST = 30, VID_MAX_AVATAR = 5;
@@ -1204,6 +1204,20 @@ function loadVids(){
 const vOnce = (el, ev, ms) => new Promise((res, rej) => { const t = setTimeout(() => { el.removeEventListener(ev, f); rej(new Error('Could not read that video')); }, ms || 8000), f = () => { clearTimeout(t); res(); }; el.addEventListener(ev, f, { once:true }); });
 const fmtS = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const readUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Could not read that video')); r.readAsDataURL(blob); });
+/* a video's first frame is often black: show a brighter frame instead */
+function lumOf(src, w, h){ const c = document.createElement('canvas'); c.width = 24; c.height = 24; const x = c.getContext('2d'); x.drawImage(src, 0, 0, w, h, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; return t / (d.length / 4); }
+async function fixPoster(img){
+  const id = img.dataset.vp; if (!id || img._fx || !img.naturalWidth) return; img._fx = 1;
+  try {
+    if (lumOf(img, img.naturalWidth, img.naturalHeight) > 24) return;
+    const hit = await idbGet('vp:' + id); if (hit){ img.src = hit; return; }
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = await getVideo(id); await vOnce(v, 'loadedmetadata', 8000);
+    let best = null, bl = -1; const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k);
+    for (const t of [.4, .9, 1.5, 2.2, 3]){ if (t >= (v.duration || 2)) break; v.currentTime = t; await vOnce(v, 'seeked', 5000);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h); const l = lumOf(c, w, h); if (l > bl){ bl = l; best = c.toDataURL('image/jpeg', .72); } if (l > 40) break; }
+    if (best && bl > 24){ img.src = best; idbPut('vp:' + id, best); }
+  } catch(e){}
+}
 /* plays the chosen part in a hidden player and records it again, so the file that goes up is small */
 async function vEncode(v, o, onp){
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('This browser cannot prepare videos. Try updating it.');
@@ -1215,7 +1229,11 @@ async function vEncode(v, o, onp){
   const rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: o.vbps, audioBitsPerSecond: 64000 }), chunks = [], done = new Promise(r => { rec.onstop = r; });
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   v.pause(); v.loop = false; v.currentTime = o.start; await vOnce(v, 'seeked'); draw();
+  let still = o.start, bl = -1;   // the preview picture is the first bright frame, never a black one
+  for (const dt of [0, .4, .8, 1.2, 1.6, 2.2]){ if (dt > o.len - .2 && dt > 0) break; v.currentTime = o.start + dt; await vOnce(v, 'seeked'); const l = lumOf(v, v.videoWidth, v.videoHeight); if (l > bl){ bl = l; still = o.start + dt; } if (l > 40) break; }
+  v.currentTime = still; await vOnce(v, 'seeked');
   const stills = o.stills ? o.stills.map(([w, h, q]) => { const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').drawImage(v, o.sx, o.sy, o.sw, o.sh, 0, 0, w, h); return k.toDataURL('image/jpeg', q); }) : [];
+  v.currentTime = o.start; await vOnce(v, 'seeked'); draw();
   rec.start(250); await v.play();
   await new Promise(res => { const t0 = performance.now(); const tick = () => { if (o.cancelled && o.cancelled()) return res(); draw(); onp && onp(Math.min(1, (v.currentTime - o.start) / o.len)); if (v.currentTime >= o.start + o.len - .04 || v.ended || performance.now() - t0 > (o.len + 10) * 1000) return res(); requestAnimationFrame(tick); }; tick(); });
   v.pause(); if (rec.state !== 'inactive') rec.stop(); await done; stream.getTracks().forEach(t => t.stop()); if (actx) try { actx.close(); } catch(e){}
@@ -1740,7 +1758,7 @@ function postCard(p){
   const canMenu = p.by === st.db.me || isAdmin(), pics = photosOf(p), vd = videoOf(p);
   return `<article class="pc" data-post="${p.id}">
     <header class="pc-h"><span onclick="profileSheet('${a.id}')">${av(a, 46)}</span><div class="grow" onclick="profileSheet('${a.id}')"><div class="pc-nm">${esc(a.name)}</div><div class="pc-meta">${place ? `${ICO_PIN}<span>${esc(place)}</span><i>•</i>` : ''}<span>${postWhen(p.ts)}${p.edited === '1' ? ' · edited' : ''}</span></div></div>${canMenu ? `<button class="pc-more" onclick="postMenu('${p.id}')" aria-label="More">${ICO_MORE}</button>` : ''}</header>
-    ${vd ? `<button class="pc-ph pc-v" onclick="openVideo('${esc(vd.id)}')" aria-label="Play video">${vd.poster ? `<img data-photo="${esc(vd.poster)}" alt="" draggable="false">` : ''}<video data-vid="${esc(vd.id)}" muted loop playsinline preload="none"></video><span class="pc-sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></span></button>`
+    ${vd ? `<button class="pc-ph pc-v" onclick="openVideo('${esc(vd.id)}')" aria-label="Play video">${vd.poster ? `<img data-photo="${esc(vd.poster)}" data-vp="${esc(vd.id)}" alt="" draggable="false">` : ''}<video data-vid="${esc(vd.id)}" muted loop playsinline preload="none"></video><span class="pc-sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></span></button>`
       : pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
       : pics.length ? `<div class="pc-car"><div class="pc-track" onscroll="carDots(this)">${pics.map((id, i) => `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',${i})" aria-label="Open photo ${i + 1}"><img data-photo="${esc(id)}" alt="" draggable="false"></button>`).join('')}</div><span class="pc-count">1/${pics.length}</span><div class="dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`
       : t ? `<div class="pc-text">${cap}</div>` : ''}
@@ -1838,9 +1856,9 @@ const FEED_TONES = ['#5B7CFA,#8B5CF6', '#F59E0B,#EF4444', '#10B981,#0EA5E9', '#E
 const feedView = () => LS.get('feedView') || 'grid';
 function feedTile(p){
   const pics = photosOf(p), vd = videoOf(p), first = vd ? vd.poster : pics[0], tone = FEED_TONES[[...String(p.by)].reduce((a, c) => a + c.charCodeAt(0), 0) % FEED_TONES.length], a = M(p.by) || {};
-  const body = first ? `<img data-photo="${esc(first)}" alt="" draggable="false">` : `<div class="ft-t" style="background:linear-gradient(145deg,${tone.split(',')[0]},${tone.split(',')[1]})"><span>${esc(String(p.text || '').slice(0, 140))}</span></div>`;
+  const body = first ? `<img data-photo="${esc(first)}"${vd ? ` data-vp="${esc(vd.id)}"` : ''} alt="" draggable="false">` : `<div class="ft-t" style="background:linear-gradient(145deg,${tone.split(',')[0]},${tone.split(',')[1]})"><span>${esc(String(p.text || '').slice(0, 140))}</span></div>`;
   const badge = vd ? '<span class="ft-b"><svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>' : pics.length > 1 ? `<span class="ft-b"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg></span>` : '';
-  return `<button class="ft" onclick="openPostSheet('${p.id}')" aria-label="Open post by ${esc(a.name || '')}">${body}${badge}<span class="ft-a">${av(a, 24)}</span></button>`;
+  return `<button class="ft" onclick="openPostSheet('${p.id}')" aria-label="Open post by ${esc(a.name || '')}">${body}${badge}</button>`;
 }
 function openPostSheet(id){ openSheet(() => { const p = st.db.posts.find(x => x.id === id); return `<div class="sh"><h2>Post</h2><button class="x" onclick="closeSheet()">×</button></div>` + (p ? postCard(p) : '<div class="empty">Post removed.</div>'); }, true); }
 function setFeedWho(id){ Motion.haptic(); st.feedWho = st.feedWho === id ? null : id; st.feedN = 20; render(); }
