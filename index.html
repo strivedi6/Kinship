@@ -128,6 +128,14 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .tp-card h3{margin:0;font-size:21px}.tp-card p{margin:4px 0 12px;color:var(--muted);font-size:14px}.tp-g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;overflow:auto;padding:4px 0 14px;flex:1;min-height:0}
 .tp-m{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;padding:2px;font-size:12.5px;color:var(--ink)}.tp-m .av{box-shadow:0 0 0 3px transparent;transition:box-shadow .15s}.tp-m.on .av{box-shadow:0 0 0 3px var(--accent)}.tp-m span{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tp-m i{position:absolute;top:0;right:8px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-size:13px;line-height:20px;transform:scale(0);transition:transform .18s cubic-bezier(.2,1.6,.4,1)}.tp-m.on i{transform:scale(1)}.tp-ok{margin-top:4px}.tp-no{margin-top:8px}
+.feedppl{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.feedppl::-webkit-scrollbar{display:none}
+.fp{flex:none;width:66px;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;color:var(--ink)}.fp small{font-size:12px;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}.fp.on small{color:var(--ink);font-weight:700}
+.fp-r{display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;padding:3px;box-sizing:border-box;background:var(--sep);transition:background .2s,transform .2s}.fp-r .av{box-shadow:0 0 0 3px var(--page)}.fp.on .fp-r{background:linear-gradient(135deg,#0A84FF,#BF5AF2,#FF9F0A);transform:scale(1.04)}
+.fp-all{font-weight:800;font-size:15px;color:var(--ink);background:var(--card)}.fp.on .fp-all{color:#fff}
+.feedbar{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}.seg2{display:flex;background:var(--card);border-radius:12px;padding:3px}.seg2 button{width:38px;height:30px;border-radius:9px;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center}.seg2 button.on{background:var(--sep);color:var(--ink)}
+.ftgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:14px}.ft{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--card);padding:0;display:block}.ft>img{width:100%;height:100%;object-fit:cover;display:block}
+.ft-t{position:absolute;inset:0;padding:10px 10px 36px;display:flex;align-items:center;color:#fff;font-size:13px;line-height:1.25;font-weight:600;text-align:left}.ft-t span{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.ft-b{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}.ft-a{position:absolute;left:6px;bottom:6px}.ft-a .av{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 .pc-tg{margin-left:auto;display:flex;align-items:center}.pc-tg .av{box-shadow:0 0 0 2px var(--card,var(--bg2,#1c1c1e))}.pc-tgn{margin-left:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .pc-acts button.on svg{animation:heartPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes heartPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
@@ -1826,10 +1834,26 @@ function openPhoto(ids, start){
   });
 }
 
+const FEED_TONES = ['#5B7CFA,#8B5CF6', '#F59E0B,#EF4444', '#10B981,#0EA5E9', '#EC4899,#F97316', '#6366F1,#06B6D4', '#14B8A6,#84CC16'];
+const feedView = () => LS.get('feedView') || 'grid';
+function feedTile(p){
+  const pics = photosOf(p), vd = videoOf(p), first = vd ? vd.poster : pics[0], tone = FEED_TONES[[...String(p.by)].reduce((a, c) => a + c.charCodeAt(0), 0) % FEED_TONES.length], a = M(p.by) || {};
+  const body = first ? `<img data-photo="${esc(first)}" alt="" draggable="false">` : `<div class="ft-t" style="background:linear-gradient(145deg,${tone.split(',')[0]},${tone.split(',')[1]})"><span>${esc(String(p.text || '').slice(0, 140))}</span></div>`;
+  const badge = vd ? '<span class="ft-b"><svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>' : pics.length > 1 ? `<span class="ft-b"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg></span>` : '';
+  return `<button class="ft" onclick="openPostSheet('${p.id}')" aria-label="Open post by ${esc(a.name || '')}">${body}${badge}<span class="ft-a">${av(a, 24)}</span></button>`;
+}
+function openPostSheet(id){ openSheet(() => { const p = st.db.posts.find(x => x.id === id); return `<div class="sh"><h2>Post</h2><button class="x" onclick="closeSheet()">×</button></div>` + (p ? postCard(p) : '<div class="empty">Post removed.</div>'); }, true); }
+function setFeedWho(id){ Motion.haptic(); st.feedWho = st.feedWho === id ? null : id; st.feedN = 20; render(); }
+function setFeedView(v){ LS.set('feedView', v); Motion.haptic(); render(); }
 function vFeed(){
-  const ps = [...st.db.posts].sort((a, b) => b.ts - a.ts);
+  const all = [...st.db.posts].sort((a, b) => b.ts - a.ts), who = st.feedWho && M(st.feedWho) ? st.feedWho : null;
+  const ps = who ? all.filter(p => p.by === who || ids(p.tags).includes(who)) : all, seen = [], posters = all.map(p => p.by).filter(i => M(i) && !seen.includes(i) && seen.push(i)), view = feedView();
+  const ppl = `<div class="feedppl"><button class="fp ${!who ? 'on' : ''}" onclick="setFeedWho(null)"><span class="fp-r fp-all">All</span><small>Everyone</small></button>${posters.map(i => `<button class="fp ${who === i ? 'on' : ''}" onclick="setFeedWho('${i}')"><span class="fp-r">${av(M(i), 56)}</span><small>${esc(first(M(i)))}</small></button>`).join('')}</div>`;
+  const ic = (v, d) => `<button class="${view === v ? 'on' : ''}" onclick="setFeedView('${v}')" aria-label="${v} view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></button>`;
+  const bar = `<div class="feedbar"><span class="muted small">${who ? `${esc(first(M(who)))} · ${ps.length} post${ps.length === 1 ? '' : 's'} (posted or tagged)` : `${ps.length} post${ps.length === 1 ? '' : 's'}`}</span><div class="seg2">${ic('grid', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}${ic('list', '<path d="M4 6h16M4 12h16M4 18h16"/>')}</div></div>`;
+  const n = view === 'grid' ? st.feedN * 3 : st.feedN;
   return topBar('Family feed', 'Photos and news') + (ro() ? '' : `<button class="card row feed-add" style="width:100%;text-align:left;align-items:center;gap:12px" onclick="composeSheet()">${av(me(), 40)}<span class="grow muted">Share a photo or some news…</span><span class="btn sm">Post</span></button>`) +
-  (ps.length ? `<div class="feedgrid">${ps.slice(0, st.feedN).map(postCard).join('')}</div>` + (ps.length > st.feedN ? `<button class="btn ghost block" onclick="st.feedN+=20;render()">Show more</button>` : '') : `<div class="card empty">No posts yet.</div>`);
+  (all.length ? ppl + bar + (ps.length ? (view === 'grid' ? `<div class="ftgrid">${ps.slice(0, n).map(feedTile).join('')}</div>` : `<div class="feedgrid">${ps.slice(0, n).map(postCard).join('')}</div>`) + (ps.length > n ? `<button class="btn ghost block" onclick="st.feedN+=20;render()">Show more</button>` : '') : `<div class="card empty">No posts for ${esc(first(M(who)))} yet.</div>`) : `<div class="card empty">No posts yet.</div>`);
 }
 function react(id){ Motion.haptic(); const rid = id + '_' + st.db.me; st.db.reactions.some(r => r.id === rid) ? removeRow('Reactions', rid) : save('Reactions', { id:rid, postId:id, emoji:'❤️' }).catch(() => {}); }
 function delPost(id){ if (confirm('Delete this post?')) removeRow('Posts', id); }
