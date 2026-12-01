@@ -138,6 +138,7 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .ft-b{position:absolute;top:8px;right:8px;width:22px;height:22px;flex:none;border-radius:50%;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}.ft-b svg{width:12px;height:12px;display:block}.ft-a{position:absolute;left:6px;bottom:6px}.ft-a .av{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 #sheet .pc{background:none;box-shadow:none;border-radius:0;padding:0;margin:0}
 #sheet .pc .pc-ph,#sheet .pc .pc-track{border-radius:22px}
+#sheet .pc .pc-more{display:none}.sh.ps-h{margin-bottom:0;gap:10px}.ps-edit{height:44px;padding:0 20px;border-radius:22px;background:var(--glass);box-shadow:0 0 0 .5px var(--rim);font-size:16px;font-weight:600;color:var(--accent)}
 .pc-tg{margin-left:auto;display:flex;align-items:center}.pc-tg .av{box-shadow:0 0 0 2px var(--card,var(--bg2,#1c1c1e))}.pc-tgn{margin-left:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .pc-acts button.on svg{animation:heartPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes heartPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
@@ -1770,7 +1771,7 @@ function postCard(p){
 }
 function editPost(id){
   const p = st.db.posts.find(x => x.id === id); if (!p || !(p.by === st.db.me || isAdmin())) return;
-  openSheet(() => `<div class="sh"><h2>Edit post</h2><button class="x" onclick="closeSheet()">×</button></div><form onsubmit="return submitEditPost(event,'${id}')"><textarea name="text" data-mention maxlength="2000" placeholder="Type @ to tag someone">${esc(p.text || '')}</textarea><p class="small muted">People you tag now, who were not tagged before, get a notification.</p><button class="btn block">Save</button></form>`);
+  openSheet(() => `<div class="sh"><h2>Edit post</h2><button class="x" onclick="closeSheet()">×</button></div><form onsubmit="return submitEditPost(event,'${id}')"><textarea name="text" data-mention maxlength="2000" placeholder="Type @ to tag someone">${esc(p.text || '')}</textarea><p class="small muted">People you tag now, who were not tagged before, get a notification.</p><button class="btn block">Save</button></form><button class="btn line block" style="margin-top:10px;color:var(--red)" onclick="closeSheet();delPost('${id}')">Delete post</button>`);
 }
 function submitEditPost(ev, id){
   ev.preventDefault(); const p = st.db.posts.find(x => x.id === id), text = ev.target.text.value.trim();
@@ -1862,7 +1863,7 @@ function feedTile(p){
   const badge = vd ? '<span class="ft-b"><svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>' : pics.length > 1 ? `<span class="ft-b"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg></span>` : '';
   return `<button class="ft" onclick="openPostSheet('${p.id}')" aria-label="Open post by ${esc(a.name || '')}">${body}${badge}</button>`;
 }
-function openPostSheet(id){ openSheet(() => { const p = st.db.posts.find(x => x.id === id); return `<div class="sh"><h2>Post</h2><button class="x" onclick="closeSheet()">×</button></div>` + (p ? postCard(p) : '<div class="empty">Post removed.</div>'); }, true); }
+function openPostSheet(id){ openSheet(() => { const p = st.db.posts.find(x => x.id === id); return `<div class="sh ps-h">${p && (p.by === st.db.me || isAdmin()) && !ro() ? `<button class="ps-edit" onclick="editPost('${id}')">Edit</button>` : ''}<button class="x" onclick="closeSheet()">×</button></div>` + (p ? postCard(p) : '<div class="empty">Post removed.</div>'); }, true); }
 function setFeedWho(id){ Motion.haptic(); st.feedWho = st.feedWho === id ? null : id; st.feedN = 20; render(); }
 function setFeedView(v){ LS.set('feedView', v); Motion.haptic(); render(); }
 function vFeed(){
