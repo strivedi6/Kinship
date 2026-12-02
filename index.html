@@ -318,7 +318,7 @@ body.scrolled #app>.bar h1{transform:scale(.7)}
 .nav.mini button{padding:9px 4px;gap:0}.nav.mini button em{max-height:0;opacity:0}
 .nav.mini svg{width:24px;height:24px}
 
-@media(min-width:900px){#navblur{display:none}#app.shell>.bar{margin:0 auto;padding:22px 0 8px}#app.shell.wide>.bar{padding-left:40px;padding-right:40px}#app.shell.wide>.sub{padding:0 40px}#app>.bar .tb.me{display:none}}
+@media(min-width:900px){.seg2{display:none}#navblur{display:none}#app.shell>.bar{margin:0 auto;padding:22px 0 8px}#app.shell.wide>.bar{padding-left:40px;padding-right:40px}#app.shell.wide>.sub{padding:0 40px}#app>.bar .tb.me{display:none}}
 /* busy buttons: one even, continuous motion */
 .btn.is-busy:before{animation:fillwave 1.5s linear infinite;background-size:300% 100%}
 .btn.is-busy:after{content:none!important;animation:none!important}
@@ -1856,7 +1856,9 @@ function openPhoto(ids, start){
 }
 
 const FEED_TONES = ['#5B7CFA,#8B5CF6', '#F59E0B,#EF4444', '#10B981,#0EA5E9', '#EC4899,#F97316', '#6366F1,#06B6D4', '#14B8A6,#84CC16'];
-const feedView = () => LS.get('feedView') || 'grid';
+const isDesk = () => matchMedia('(min-width:900px)').matches;
+const feedView = () => isDesk() ? 'list' : (LS.get('feedView') || 'grid');   // desktop keeps the original post cards; tiles are for phones
+{ let wasDesk = null; addEventListener('resize', () => { const d = isDesk(); if (wasDesk !== null && d !== wasDesk && st.tab === 'feed' && !sheetFn) render(); wasDesk = d; }); wasDesk = isDesk(); }
 function feedTile(p){
   const pics = photosOf(p), vd = videoOf(p), first = vd ? vd.poster : pics[0], tone = FEED_TONES[[...String(p.by)].reduce((a, c) => a + c.charCodeAt(0), 0) % FEED_TONES.length], a = M(p.by) || {};
   const body = first ? `<img data-photo="${esc(first)}"${vd ? ` data-vp="${esc(vd.id)}"` : ''} alt="" draggable="false">` : `<div class="ft-t" style="background:linear-gradient(145deg,${tone.split(',')[0]},${tone.split(',')[1]})"><span>${esc(String(p.text || '').slice(0, 140))}</span></div>`;
