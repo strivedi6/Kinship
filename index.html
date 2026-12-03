@@ -277,22 +277,26 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 #app>.bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:10px;min-height:58px;background:var(--page);margin:0 -16px;padding:calc(8px + env(safe-area-inset-top)) 16px 6px;transition:box-shadow .3s}
 #app.wide>.bar{margin:0}
 #app>.bar h1.brandh{overflow:visible}
-.brand{position:relative;display:inline-block;padding-right:.5em}
+.brand{position:relative;display:inline-block}
 .brand .bt{display:inline-block;transform-origin:0 60%;animation:brT 9s cubic-bezier(.4,0,.2,1) var(--d) infinite;will-change:transform,opacity}
-.brand .lf{position:absolute;color:#7DB544;pointer-events:none}
-.brand .lf.l1{right:.1em;top:-.34em;width:.56em;height:.56em;color:#86C14A}
-.brand .lf.l2{right:-.3em;top:-.2em;width:.42em;height:.42em;color:#5FA038}
-.brand .lf .lp{display:block;width:100%;height:100%;transform-origin:15% 90%;opacity:0;animation:brL1 9s cubic-bezier(.3,1.4,.4,1) var(--d) infinite;will-change:transform,opacity}
-.brand .lf.l2 .lp{transform-origin:85% 90%;animation-name:brL2}
+.brand .ii{position:relative;display:inline-block}
+.brand .lv{position:absolute;left:50%;bottom:52%;width:0;height:0;pointer-events:none}
+.brand .lf{position:absolute;pointer-events:none}
+.brand .lf.l1{left:-.27em;bottom:.12em;width:.42em;height:.5em;color:#86C14A}
+.brand .lf.l2{left:.04em;bottom:.04em;width:.4em;height:.36em;color:#6FB03F}
+.brand .lf .lp{display:block;width:100%;height:100%;transform-origin:50% 100%;opacity:0;animation:brL1 9s cubic-bezier(.3,1.4,.4,1) var(--d) infinite;will-change:transform,opacity}
+.brand .lf.l2 .lp{animation-name:brL2}
 .brand .lf .lw{display:block;width:100%;height:100%;animation:brF1 5.2s ease-in-out var(--f1) infinite}
 .brand .lf.l2 .lw{animation:brF2 6.7s ease-in-out var(--f2) infinite}
 .brand .lf svg{display:block;width:100%;height:100%;overflow:visible}
+.brand .arc{position:absolute;left:3%;bottom:-.02em;width:72%;height:.17em;transform-origin:0 50%;opacity:0;animation:brA 9s cubic-bezier(.4,0,.2,1) var(--d) infinite;will-change:transform,opacity}
+@keyframes brA{0%,12%{opacity:0;transform:scaleX(0)}34%{opacity:1;transform:scaleX(1)}90%{opacity:1;transform:scaleX(1)}98%,100%{opacity:0;transform:scaleX(1)}}
 @keyframes brT{0%{opacity:0;transform:scale(.92)}9%{opacity:1;transform:scale(1.02)}14%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.97)}}
 @keyframes brL1{0%,10%{opacity:0;transform:scale(0) rotate(-25deg)}14%{opacity:1}20%{transform:scale(1.22) rotate(4deg)}25%{transform:scale(.94) rotate(-1deg)}29%,90%{opacity:1;transform:scale(1) rotate(0)}98%,100%{opacity:0;transform:scale(.6) rotate(8deg)}}
 @keyframes brL2{0%,18%{opacity:0;transform:scale(0) rotate(25deg)}22%{opacity:1}28%{transform:scale(1.25) rotate(-4deg)}33%{transform:scale(.94) rotate(1deg)}37%,90%{opacity:1;transform:scale(1) rotate(0)}98%,100%{opacity:0;transform:scale(.6) rotate(-8deg)}}
 @keyframes brF1{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2.2px) rotate(-4deg)}}
 @keyframes brF2{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2.8px) rotate(5deg)}}
-@media(prefers-reduced-motion:reduce){.brand .bt,.brand .lf .lp,.brand .lf .lw{animation:none}.brand .lf .lp{opacity:1}}
+@media(prefers-reduced-motion:reduce){.brand .bt,.brand .lf .lp,.brand .lf .lw,.brand .arc{animation:none}.brand .lf .lp,.brand .arc{opacity:1}}
 #app>.bar h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform-origin:left center;transition:transform .45s var(--ease)}
 body.scrolled #app>.bar{box-shadow:0 .5px 0 var(--sep)}
 body.scrolled #app>.bar h1{transform:scale(.7)}
@@ -1665,7 +1669,7 @@ function render(){
   Motion.after();
 }
 const LEAF = '<svg viewBox="0 0 40 40"><path d="M3 37C0 17 12 3 37 2c1 21-8 36-34 35z" fill="currentColor"/><path d="M6 34C14 22 23 13 33 7" stroke="rgba(255,255,255,.55)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
-function brandTitle(t){ const T = 9000, now = Date.now(), d = n => '-' + ((now % n) / 1000).toFixed(2) + 's'; return `<span class="brand" style="--d:${d(T)};--f1:${d(5200)};--f2:${d(6700)}"><span class="bt">${esc(t)}</span><span class="lf l1"><span class="lp"><span class="lw">${LEAF}</span></span></span><span class="lf l2"><span class="lp"><span class="lw">${LEAF}</span></span></span></span>`; }
+function brandTitle(t){ if (!/^kinship$/i.test(String(t).trim())) return esc(t); const T = 9000, now = Date.now(), d = n => '-' + ((now % n) / 1000).toFixed(2) + 's'; const lf = c => `<span class="lf ${c}"><span class="lp"><span class="lw">${LEAF}</span></span></span>`; return `<span class="brand" role="img" aria-label="Kinship" style="--d:${d(T)};--f1:${d(5200)};--f2:${d(6700)}"><span class="bt" aria-hidden="true">Kinsh<span class="ii">\u0131<span class="lv">${lf('l1')}${lf('l2')}</span></span>p</span><svg class="arc" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="arcg" x1="0" x2="1"><stop offset="0" stop-color="#9ACD5A"/><stop offset="1" stop-color="#5FA038"/></linearGradient></defs><path d="M0 10Q50 -4 100 10Q50 3 0 10z" fill="url(#arcg)"/></svg></span>`; }
 const topBar = (title, sub, brand) => `<div class="bar"><h1${brand ? ' class="brandh"' : ''}>${brand ? brandTitle(title) : esc(title)}</h1><button class="glass tb" onclick="openChat()" aria-label="Chat"><svg viewBox="0 0 24 24">${ICO.chat}</svg>${badge()}</button><button class="glass tb me" onclick="meSheet()" aria-label="Me and settings">${av(me(), 36)}</button></div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}`;
 
 /* ---------- weather on the time tiles (Open-Meteo: free, no key). Kept on the phone so it also shows offline. ---------- */
