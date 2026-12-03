@@ -240,6 +240,7 @@ form .btn.block{margin-top:16px}
 .btn,.chip,.habit,.opt,.x,.nav button,.srow,.seg button,.tc,.who button{transition:transform .25s var(--ease),background-color .25s var(--ease),opacity .2s}
 .btn:active,.chip:active,.opt:active,.x:active,.who button:active{transform:scale(.96);opacity:1}
 .habit:active{transform:scale(.985);opacity:1}.nav button:active,.srow:active{transform:scale(.94)}
+#sheetWrap #sheet.sheet-ghost{position:absolute;left:8px;right:8px;bottom:8px;width:calc(100% - 16px);margin:0 auto;pointer-events:none;overflow:hidden;transform-origin:50% 100%;z-index:1;animation:none!important;will-change:transform,filter}#sheetWrap #sheet:not(.sheet-ghost){position:relative;z-index:2}
 #sheetWrap.on{animation:fadeIn .25s ease}
 #sheetWrap.on #sheet{animation:sheetRise .75s cubic-bezier(.25,.75,.3,1)}#sheetWrap.on{animation:fadeIn .4s ease}
 @keyframes fadeIn{from{opacity:0}}
@@ -2894,11 +2895,26 @@ function paintSheet(){
   const btns = [...sh.querySelectorAll(':scope > .btn')]; btns.forEach(b => { b.classList.remove('block'); b.style.marginTop = ''; acts.appendChild(b); });
 }
 let sheetCloseT = 0;
-function sheetFinish(){ sheetBack = curPostSheet = null; clearTimeout(sheetCloseT); sheetCloseT = 0; const w = $('#sheetWrap'), sh = $('#sheet'); w.classList.remove('on'); w.style.opacity = w.style.transition = w.style.backgroundColor = w.style.backdropFilter = w.style.webkitBackdropFilter = ''; sh.style.transform = ''; sh.style.transition = ''; }
-let sheetBack = null, curPostSheet = null;
-function subSheet(id){ const b = curPostSheet === id ? () => openPostSheet(id) : null; return () => { sheetBack = b; }; }
+function sheetFinish(){ sheetBack = curPostSheet = null; sheetBacking = false; dropGhost(); clearTimeout(sheetCloseT); sheetCloseT = 0; const w = $('#sheetWrap'), sh = $('#sheet'); w.classList.remove('on'); w.style.opacity = w.style.transition = w.style.backgroundColor = w.style.backdropFilter = w.style.webkitBackdropFilter = ''; sh.style.transform = ''; sh.style.transition = ''; }
+let sheetBack = null, sheetBackId = null, sheetBacking = false, curPostSheet = null;
+const RISE = 'cubic-bezier(.25,.75,.3,1)', BACK = { transform: 'translateY(-16px) scale(.93)', filter: 'blur(7px) brightness(.55)' }, FRONT = { transform: 'none', filter: 'none' };
+function dropGhost(){ document.querySelectorAll('#sheetWrap .sheet-ghost').forEach(g => g.remove()); }
+function subSheet(id){
+  const inPost = curPostSheet === id, inSub = !!sheetBack && sheetBackId === id, w = $('#sheetWrap');
+  if (inPost){ dropGhost(); const sh = $('#sheet'); sh.style.transform = ''; const g = sh.cloneNode(true); g.classList.add('sheet-ghost'); g.style.transition = ''; g.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} }); w.appendChild(g); }
+  return () => { if (!inPost && !inSub) return; sheetBack = () => openPostSheet(id); sheetBackId = id; const sh = $('#sheet'), g = w.querySelector('.sheet-ghost');
+    if (inPost){ sh.animate([{ transform: 'translateY(calc(100% + 24px))' }, { transform: 'none' }], { duration: 560, easing: RISE }); if (g) g.animate([FRONT, BACK], { duration: 560, easing: RISE, fill: 'forwards' }); }
+    else sh.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' }); };
+}
+function backToPost(){
+  if (sheetBacking) return; sheetBacking = true; const b = sheetBack, sh = $('#sheet'), g = $('#sheetWrap .sheet-ghost'); sh.style.transform = ''; sh.style.transition = '';
+  const fin = () => { sheetBacking = false; sh.getAnimations().forEach(a => a.cancel()); dropGhost(); sheetBack = null; b(); };
+  const a = sh.animate([{ transform: 'none' }, { transform: 'translateY(calc(100% + 24px))' }], { duration: 440, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+  if (g) g.animate([BACK, FRONT], { duration: 440, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+  a.onfinish = fin; hapticPulse(10);
+}
 function openSheet(fn, live){ sheetBack = null; curPostSheet = null; hdStop(); const sh = $('#sheet'); if (sheetCloseT){ sheetFinish(); void sh.offsetWidth; } sh.classList.remove('hd-on'); sh.style.transform = ''; sh.style.transition = ''; sheetFn = fn; sheetLive = !!live; lockPage(true); paintSheet(); $('#sheetWrap').classList.add('on'); sh.scrollTop = 0; loadPhotos(); Motion.arm(sh); hapticPulse(10); }
-function closeSheet(){ if (sheetBack){ const b = sheetBack; sheetBack = null; b(); return; } hdStop(); sheetFn = null; $('#sheetActs').innerHTML = ''; lockPage(false); const w = $('#sheetWrap'), sh = $('#sheet'); if (!w.classList.contains('on') || sheetCloseT){ if (!sheetCloseT) sheetFinish(); return; } const dragged = !!sh.style.transform; sh.style.transition = 'transform .5s ' + (dragged ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.5,0,.3,1)'); sh.style.transform = 'translateY(calc(100% + 40px))'; w.style.transition = 'background-color .5s ease, backdrop-filter .5s ease, -webkit-backdrop-filter .5s ease'; w.style.backgroundColor = 'rgba(0,0,0,0)'; w.style.webkitBackdropFilter = w.style.backdropFilter = 'blur(0px)'; sheetCloseT = setTimeout(sheetFinish, 540); hapticPulse(10); }
+function closeSheet(){ if (sheetBack){ backToPost(); return; } hdStop(); sheetFn = null; $('#sheetActs').innerHTML = ''; lockPage(false); const w = $('#sheetWrap'), sh = $('#sheet'); if (!w.classList.contains('on') || sheetCloseT){ if (!sheetCloseT) sheetFinish(); return; } const dragged = !!sh.style.transform; sh.style.transition = 'transform .5s ' + (dragged ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.5,0,.3,1)'); sh.style.transform = 'translateY(calc(100% + 40px))'; w.style.transition = 'background-color .5s ease, backdrop-filter .5s ease, -webkit-backdrop-filter .5s ease'; w.style.backgroundColor = 'rgba(0,0,0,0)'; w.style.webkitBackdropFilter = w.style.backdropFilter = 'blur(0px)'; sheetCloseT = setTimeout(sheetFinish, 540); hapticPulse(10); }
 const LAUREL = side => `<svg class="laurel ${side}" viewBox="0 0 40 90" aria-hidden="true"><g fill="currentColor"><path d="M30 86C14 70 8 48 14 24c1-5 3-10 6-14-6 18-6 40 2 58 3 7 6 12 8 14z" opacity=".8"/><ellipse cx="10" cy="62" rx="4" ry="9" transform="rotate(-35 10 62)"/><ellipse cx="7" cy="46" rx="4" ry="9" transform="rotate(-15 7 46)"/><ellipse cx="9" cy="30" rx="3.5" ry="8.5" transform="rotate(10 9 30)"/><ellipse cx="15" cy="16" rx="3" ry="8" transform="rotate(30 15 16)"/><ellipse cx="22" cy="74" rx="3.5" ry="8" transform="rotate(-60 22 74)"/></g></svg>`;
 function profileSheet(id){
   openSheet(() => { const m = M(id); if (!m) return '<div class="empty">Not found.</div>';
