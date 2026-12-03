@@ -140,6 +140,8 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 #sheet .pc .pc-ph,#sheet .pc .pc-track{border-radius:22px}
 #sheet .pc .pc-more,#sheet .pc .pc-h{display:none}.ps-who{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}.ps-who>div{min-width:0}.ps-who b{display:block;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ps-who small{display:block;font-size:13px;color:var(--muted)}.sh.ps-h{margin-bottom:12px;gap:10px}.ps-edit{height:44px;padding:0 20px;border-radius:22px;background:var(--glass);box-shadow:0 0 0 .5px var(--rim);font-size:16px;font-weight:600;color:var(--accent)}
 .pc-tg{margin-left:auto;display:flex;align-items:center}.pc-tg .av{box-shadow:0 0 0 2px var(--card,var(--bg2,#1c1c1e))}.pc-tgn{margin-left:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.pc-acts .pc-lk{margin-left:-10px;padding:4px 6px;min-width:20px;font-variant-numeric:tabular-nums}
+.pc-likedby{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0 12px;font-size:14px;color:var(--muted);text-align:left;background:none}.pc-likedby b{color:var(--ink);font-weight:600}.pc-likedby .stk{display:flex}.pc-likedby .av{box-shadow:0 0 0 2px var(--sheet,var(--card))}
 .pc-acts button.on svg{animation:heartPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes heartPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
 .pc .cap{margin:10px 4px 0;font-size:16px;line-height:23px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1766,7 +1768,7 @@ function postCard(p){
       : pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
       : pics.length ? `<div class="pc-car"><div class="pc-track" onscroll="carDots(this)">${pics.map((id, i) => `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',${i})" aria-label="Open photo ${i + 1}"><img data-photo="${esc(id)}" alt="" draggable="false"></button>`).join('')}</div><span class="pc-count">1/${pics.length}</span><div class="dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`
       : t ? `<div class="pc-text">${cap}</div>` : ''}
-    <div class="pc-acts"><button class="${mine ? 'on' : ''}" onclick="react('${p.id}')" aria-label="Love">${mine ? ICO_HEART_F : ICO_HEART_O}<span>${rs.length ? kfmt(rs.length) : ''}</span></button><button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}<span>${cs ? kfmt(cs) : ''}</span></button>${tagStack(p)}</div>
+    <div class="pc-acts"><button class="${mine ? 'on' : ''}" onclick="react('${p.id}')" aria-label="Love">${mine ? ICO_HEART_F : ICO_HEART_O}</button>${rs.length ? `<button class="pc-lk" onclick="likesSheet('${p.id}')" aria-label="See who liked">${kfmt(rs.length)}</button>` : ''}<button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}<span>${cs ? kfmt(cs) : ''}</span></button>${tagStack(p)}</div>
     ${(pics.length || vd) && t ? cap : ''}
   </article>`;
 }
@@ -1879,6 +1881,10 @@ function vFeed(){
   return topBar('Family feed', 'Photos and news') + (ro() ? '' : `<button class="card row feed-add" style="width:100%;text-align:left;align-items:center;gap:12px" onclick="composeSheet()">${av(me(), 40)}<span class="grow muted">Share a photo or some news…</span><span class="btn sm">Post</span></button>`) +
   (all.length ? ppl + bar + (ps.length ? (view === 'grid' ? `<div class="ftgrid">${ps.slice(0, n).map(feedTile).join('')}</div>` : `<div class="feedgrid">${ps.slice(0, n).map(postCard).join('')}</div>`) + (ps.length > n ? `<button class="btn ghost block" onclick="st.feedN+=20;render()">Show more</button>` : '') : `<div class="card empty">No posts for ${esc(first(M(who)))} yet.</div>`) : `<div class="card empty">No posts yet.</div>`);
 }
+function likesSheet(id){
+  openSheet(() => { const rs = st.db.reactions.filter(r => r.postId === id).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    return `<div class="sh"><h2>Liked by · ${rs.length}</h2><button class="x" onclick="closeSheet()">×</button></div>` + (rs.length ? rs.map(r => { const a = M(r.by) || {}; return `<div class="row" style="align-items:center;padding:8px 0;gap:12px">${av(a, 40)}<div class="grow"><div class="b">${esc(a.name || 'Family member')}</div>${r.ts ? `<div class="small muted">${ago(r.ts)}</div>` : ''}</div><span style="font-size:18px">❤️</span></div>`; }).join('') : '<div class="empty">No likes yet.</div>'); }, true);
+}
 function react(id){ Motion.haptic(); const rid = id + '_' + st.db.me; st.db.reactions.some(r => r.id === rid) ? removeRow('Reactions', rid) : save('Reactions', { id:rid, postId:id, emoji:'❤️' }).catch(() => {}); }
 function delPost(id){ if (confirm('Delete this post?')) removeRow('Posts', id); }
 let pendingPhotos = [], pendingVideo = null;
@@ -1933,7 +1939,8 @@ function doPost(ev, text, tags){
 }
 function postSheet(id){
   openSheet(() => { const p = st.db.posts.find(x => x.id === id); if (!p) return '<div class="empty">Post removed.</div>'; const cs = st.db.comments.filter(c => c.postId === id).sort((a, b) => a.ts - b.ts);
-    return `<div class="sh"><h2>Comments</h2><button class="x" onclick="closeSheet()">×</button></div>${cs.length ? cs.map(c => { const a = M(c.by) || {}; return `<div class="row" style="align-items:flex-start;padding:8px 0">${av(a, 34)}<div class="grow"><span class="b">${esc(first(a))}</span> <span class="small muted">${ago(c.ts)}</span><div style="overflow-wrap:anywhere">${mt(c.text, c.tags)}</div></div>${(c.by === st.db.me || isAdmin()) ? `<button class="x" onclick="removeRow('Comments','${c.id}')">×</button>` : ''}</div>`; }).join('') : '<div class="empty">Be the first to comment.</div>'}<form class="cbar" onsubmit="event.preventDefault();const v=this.c.value.trim();if(v){save('Comments',{postId:'${id}',text:v,tags:tagsOf(v)}).catch(()=>{})}return false"><input type="text" name="c" data-mention placeholder="Write a comment" maxlength="500" autocomplete="off"><button class="send" aria-label="Send"><svg viewBox="0 0 24 24">${ICO.send}</svg></button></form>`; }, true);
+    const lk = st.db.reactions.filter(r => r.postId === id).map(r => M(r.by)).filter(Boolean), lkNames = lk.slice(0, 2).map(first).join(', ') + (lk.length > 2 ? ` and ${lk.length - 2} other${lk.length - 2 === 1 ? '' : 's'}` : '');
+    return `<div class="sh"><h2>Comments</h2><button class="x" onclick="closeSheet()">×</button></div>${lk.length ? `<button class="pc-likedby" onclick="likesSheet('${id}')"><span class="stk">${lk.slice(0, 4).map((m, i) => `<span style="margin-left:${i ? -9 : 0}px">${av(m, 28)}</span>`).join('')}</span><span>Liked by <b>${esc(lkNames)}</b></span></button>` : ''}${cs.length ? cs.map(c => { const a = M(c.by) || {}; return `<div class="row" style="align-items:flex-start;padding:8px 0">${av(a, 34)}<div class="grow"><span class="b">${esc(first(a))}</span> <span class="small muted">${ago(c.ts)}</span><div style="overflow-wrap:anywhere">${mt(c.text, c.tags)}</div></div>${(c.by === st.db.me || isAdmin()) ? `<button class="x" onclick="removeRow('Comments','${c.id}')">×</button>` : ''}</div>`; }).join('') : '<div class="empty">Be the first to comment.</div>'}<form class="cbar" onsubmit="event.preventDefault();const v=this.c.value.trim();if(v){save('Comments',{postId:'${id}',text:v,tags:tagsOf(v)}).catch(()=>{})}return false"><input type="text" name="c" data-mention placeholder="Write a comment" maxlength="500" autocomplete="off"><button class="send" aria-label="Send"><svg viewBox="0 0 24 24">${ICO.send}</svg></button></form>`; }, true);
 }
 
 /* ---------- KIDS ---------- */
