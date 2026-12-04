@@ -113,7 +113,7 @@ button.card{display:flex}
 .pc-meta{display:flex;align-items:center;gap:5px;font-size:14px;line-height:19px;color:var(--muted);margin-top:2px;min-width:0}
 .pc-meta svg{flex:none;opacity:.8}.pc-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-meta i{font-style:normal;margin:0 2px;flex:none}
 .pc-more{flex:none;width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 1px var(--sep),0 2px 6px rgba(0,0,0,.05);display:flex;align-items:center;justify-content:center;color:var(--ink)}
-.pc-ph{display:block;width:100%;aspect-ratio:1/1;border-radius:22px;overflow:hidden;background:var(--fill3);padding:0;border:0;isolation:isolate}
+.pc-ph{display:block;width:100%;aspect-ratio:var(--ar,1/1);border-radius:22px;overflow:hidden;background:var(--fill3);padding:0;border:0;isolation:isolate}
 .pc-ph{position:relative;transition:transform .35s cubic-bezier(.32,.72,0,1);-webkit-tap-highlight-color:transparent}
 .pc-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .pc-ph:active{transform:scale(.985)}
@@ -138,7 +138,7 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .ft-b{position:absolute;top:8px;right:8px;width:22px;height:22px;flex:none;border-radius:50%;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}.ft-b svg{width:12px;height:12px;display:block}.ft-a{position:absolute;left:6px;bottom:6px}.ft-a .av{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 #sheet .pc{background:none;box-shadow:none;border-radius:0;padding:0;margin:0}
 #sheet .pc .pc-ph,#sheet .pc .pc-track{border-radius:22px}
-#sheet .pc .pc-ph:not(.pc-v){aspect-ratio:auto;min-height:96px}#sheet .pc .pc-ph:not(.pc-v) img{position:relative;inset:auto;height:auto;max-height:68vh;object-fit:contain}#sheet .pc .pc-track{align-items:center}
+
 #sheet .pc .pc-more{display:none}.ps-who{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}.ps-who>div{min-width:0}.ps-who b{display:block;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ps-who small{display:block;font-size:13px;color:var(--muted)}.sh.ps-h{margin-bottom:12px;gap:10px}.ps-edit{height:44px;padding:0 20px;border-radius:22px;background:var(--glass);box-shadow:0 0 0 .5px var(--rim);font-size:16px;font-weight:600;color:var(--accent)}
 .pc-tg{margin-left:auto;display:flex;align-items:center}.pc-tg .av{box-shadow:0 0 0 2px var(--card,var(--bg2,#1c1c1e))}.pc-tgn{margin-left:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .pc-acts .pc-lk{margin-left:-10px;padding:4px 6px;min-width:20px;font-variant-numeric:tabular-nums}
@@ -1209,7 +1209,9 @@ async function prefetchPhotos(){
     }
   } finally { prefetching = false; }
 }
-function loadPhotos(){ try { loadVids(); } catch(e){} document.querySelectorAll('img[data-photo]').forEach(el => { const id = el.dataset.photo; el.removeAttribute('data-photo'); getPhoto(id).then(d => { if (d){ if (el.dataset.vp) el.addEventListener('load', () => fixPoster(el), { once:true }); el.src = d; } }).catch(() => {}); }); }
+const PR = LS.get('pr') || {}, arC = r => Math.min(1.91, Math.max(.6, r));
+function noteRatio(el, id){ if (!el.naturalWidth || !el.naturalHeight) return; const r = el.naturalWidth / el.naturalHeight, pc = el.closest('.pc'); if (!pc || pc.querySelector('.pc-ph img') !== el) return; if (Math.abs((PR[id] || 0) - r) > .001){ PR[id] = +r.toFixed(4); const ks = Object.keys(PR); if (ks.length > 600) delete PR[ks[0]]; LS.set('pr', PR); } pc.style.setProperty('--ar', arC(r).toFixed(4)); }
+function loadPhotos(){ try { loadVids(); } catch(e){} document.querySelectorAll('img[data-photo]').forEach(el => { const id = el.dataset.photo; el.removeAttribute('data-photo'); getPhoto(id).then(d => { if (d){ if (el.dataset.vp) el.addEventListener('load', () => fixPoster(el), { once:true }); if (el.closest('.pc-ph')) el.addEventListener('load', () => noteRatio(el, id), { once:true }); el.src = d; } }).catch(() => {}); }); }
 
 /* ---------- videos: trim and crop on the phone, small files, kept on the device once downloaded ---------- */
 const vidMem = new Map(), VID_MAX_POST = 30, VID_MAX_AVATAR = 5;
@@ -1801,7 +1803,8 @@ function postCard(p){
   const t = String(p.text || ''), long = t.length > 120 || t.split('\n').length > 3;
   const cap = t ? (long ? `<p class="cap" onclick="this.classList.add('open')"><span class="full">${mt(t, p.tags)}</span><span class="short">${mt(t.slice(0, 110).split('\n').slice(0, 3).join('\n').replace(/\s+\S*$/, ''), p.tags)}…<b>more</b></span></p>` : `<p class="cap">${mt(t, p.tags)}</p>`) : '';
   const canMenu = p.by === st.db.me || isAdmin(), pics = photosOf(p), vd = videoOf(p);
-  return `<article class="pc" data-post="${p.id}">
+  const f1 = vd ? vd.poster : pics[0], ar1 = f1 && PR[f1] ? arC(PR[f1]).toFixed(4) : '';
+  return `<article class="pc" data-post="${p.id}"${ar1 ? ` style="--ar:${ar1}"` : ''}>
     <header class="pc-h"><span onclick="profileSheet('${a.id}')">${av(a, 46)}</span><div class="grow" onclick="profileSheet('${a.id}')"><div class="pc-nm">${esc(a.name)}</div><div class="pc-meta">${place ? `${ICO_PIN}<span>${esc(place)}</span><i>•</i>` : ''}<span>${postWhen(p.ts)}${p.edited === '1' ? ' · edited' : ''}</span></div></div>${canMenu ? `<button class="pc-more" onclick="postMenu('${p.id}')" aria-label="More">${ICO_MORE}</button>` : ''}</header>
     ${vd ? `<button class="pc-ph pc-v" onclick="openVideo('${esc(vd.id)}')" aria-label="Play video">${vd.poster ? `<img data-photo="${esc(vd.poster)}" data-vp="${esc(vd.id)}" alt="" draggable="false">` : ''}<video data-vid="${esc(vd.id)}" muted loop playsinline preload="none"></video><span class="pc-sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></span></button>`
       : pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
