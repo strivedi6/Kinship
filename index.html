@@ -266,6 +266,8 @@ form .btn.block{margin-top:16px}
 .pc-rx svg,.pc-rx.on svg{width:25px;height:25px}.pc-rx:not(.on) svg{color:#FF5C70}.pc-pill .pc-rx.on:has(.rx-e){}
 .pc-pill span{font-size:17px;font-variant-numeric:tabular-nums}
 .pc-car .dots{justify-content:flex-end;padding-right:6px;margin-top:12px}
+#rxp{border-radius:999px;padding:6px 8px}#rxp .rxp-r{gap:4px}#rxp button{width:46px;height:46px}#rxp .rxp-plus{width:40px;height:40px;margin-left:2px;background:rgba(127,127,127,.22);color:var(--muted);font-size:24px;font-weight:300}
+#rxp.typing{width:min(320px,calc(100vw - 16px))}#rxIn{flex:1;min-width:0;height:44px;border:0!important;box-shadow:none!important;background:transparent!important;font-size:20px;padding:0 14px;color:var(--ink);outline:none}
 #sheetWrap.on{animation:fadeIn .25s ease}
 #sheetWrap.on #sheet{animation:sheetRise .75s cubic-bezier(.25,.75,.3,1)}#sheetWrap.on{animation:fadeIn .4s ease}
 @keyframes fadeIn{from{opacity:0}}
@@ -1938,25 +1940,29 @@ function rxHold(ev, kind, id){ rxFired = false; clearTimeout(rxTimer); const el 
 function rxRel(){ clearTimeout(rxTimer); }
 function rxCtx(ev, kind, id){ ev.preventDefault(); clearTimeout(rxTimer); rxFired = true; rxPick(ev.currentTarget, kind, id); return false; }
 function rxClose(){ document.querySelectorAll('#rxbd,#rxp').forEach(e => e.remove()); }
-function rxMore(){ const p = $('#rxp'); if (!p) return; p.classList.toggle('more'); const r = p.getBoundingClientRect(); if (r.bottom > innerHeight - 12) p.style.top = Math.max(8, innerHeight - 12 - r.height) + 'px'; }
-function rxPick(anchor, kind, id){
+const RX_DEF = ['❤️','😂','👍','🙏','😮','🎉','😢'];
+function rxTop(){ const n = {}; st.db.reactions.forEach(r => { const e = rxOf(r); n[e] = (n[e] || 0) + 1; }); const top = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 5); RX_DEF.forEach(e => { if (top.length < 5 && !top.includes(e)) top.push(e); }); return top; }
+const rxEmoji = s => { try { const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); for (const g of seg.segment(s)) if (/\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}]/u.test(g.segment)) return g.segment; return ''; } catch (e) { const m = /(\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)/u.exec(s); return m ? m[0] : ''; } };
+function rxType(){ const p = $('#rxp'); if (!p) return; p.classList.add('typing'); p.querySelector('.rxp-r').innerHTML = '<input id="rxIn" type="text" placeholder="Choose an emoji 😊" autocomplete="off" autocorrect="off" spellcheck="false" oninput="rxIn(this)"><button class="rxp-plus" aria-label="Close" onclick="rxClose()">×</button>'; const vv = window.visualViewport; if (vv) p.style.top = Math.max(8, vv.offsetTop + vv.height * .22) + 'px'; const i = $('#rxIn'); i.focus(); }
+function rxIn(i){ const e = rxEmoji(i.value); if (e && window._rxPick) window._rxPick(e); else if (i.value && !e) i.value = ''; }
+function rxPick(anchor, kind, id, typing){
   if (ro()){ toast(RO_MSG); return; } rxClose(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
   const mine = kind === 'p' ? (st.db.reactions.find(r => r.id === id + '_' + st.db.me) || {}).emoji : (st.db.reactions.find(r => r.cid === id && r.by === st.db.me) || {}).emoji;
-  const pick = e => { rxClose(); kind === 'p' ? reactWith(id, e) : creact(id, e); };
-  window._rxPick = pick;
+  window._rxPick = e => { rxClose(); kind === 'p' ? reactWith(id, e) : creact(id, e); };
   const btn = e => `<button class="${mine === e ? 'on' : ''}" onclick="_rxPick('${e}')">${e}</button>`;
-  document.body.insertAdjacentHTML('beforeend', `<div id="rxbd" onclick="rxClose()"></div><div id="rxp"><div class="rxp-r">${RX_QUICK.map(btn).join('')}<button class="rxp-plus" aria-label="More" onclick="rxMore()">＋</button></div><div class="rxp-g">${RX_MORE.map(btn).join('')}</div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div id="rxbd" onclick="rxClose()"></div><div id="rxp"><div class="rxp-r">${rxTop().map(btn).join('')}<button class="rxp-plus" aria-label="Any emoji" onclick="rxType()">＋</button></div></div>`);
   const p = $('#rxp'), r = anchor.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
   let x = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), innerWidth - pw - 8), y = r.top - ph - 10, below = false;
   if (y < 8){ y = r.bottom + 10; below = true; }
   p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.transformOrigin = (r.left + r.width / 2 - x) + 'px ' + (below ? '0' : '100%'); p.classList.add('in');
+  if (typing) rxType();
 }
 function reactWith(id, e){ Motion.haptic(); const rid = id + '_' + st.db.me, cur = st.db.reactions.find(r => r.id === rid); if (cur && rxOf(cur) === e) removeRow('Reactions', rid); else save('Reactions', { id: rid, postId: id, emoji: e }).catch(() => {}); }
 function creact(cid, e){ Motion.haptic(); const cm = st.db.comments.find(x => x.id === cid); if (!cm) return; const rid = 'c' + cid + '_' + st.db.me, cur = st.db.reactions.find(r => r.id === rid); if (cur && rxOf(cur) === e) removeRow('Reactions', rid); else save('Reactions', { id: rid, postId: cm.postId, cid, emoji: e }).catch(() => {}); }
 function react(id){ Motion.haptic(); const rid = id + '_' + st.db.me; st.db.reactions.some(r => r.id === rid) ? removeRow('Reactions', rid) : save('Reactions', { id: rid, postId: id, emoji: '❤️' }).catch(() => {}); }
 function likesSheet(id){
   const sb = subSheet(id); openSheet(() => { const rs = st.db.reactions.filter(r => r.postId === id && !r.cid).sort((a, b) => (b.ts || 0) - (a.ts || 0)), mine = (rs.find(r => r.by === st.db.me) || {}).emoji;
-    const bar = ro() ? '' : `<div class="rxbar">${RX_QUICK.map(e => `<button class="${mine === e ? 'on' : ''}" onclick="reactWith('${id}','${e}')">${e}</button>`).join('')}<button class="rxp-plus" aria-label="More" onclick="rxPick(this,'p','${id}')">＋</button></div>`;
+    const bar = ro() ? '' : `<div class="rxbar">${rxTop().map(e => `<button class="${mine === e ? 'on' : ''}" onclick="reactWith('${id}','${e}')">${e}</button>`).join('')}<button class="rxp-plus" aria-label="Any emoji" onclick="rxPick(this,'p','${id}',true)">＋</button></div>`;
     return `<div class="sh"><h2>Reactions · ${rs.length}</h2><button class="x" onclick="closeSheet()">×</button></div>${bar}` + (rs.length ? rs.map(r => { const a = M(r.by) || {}; return `<div class="row" style="align-items:center;padding:8px 0;gap:12px">${av(a, 40)}<div class="grow"><div class="b">${esc(a.name || 'Family member')}</div>${r.ts ? `<div class="small muted">${ago(r.ts)}</div>` : ''}</div><span style="font-size:22px">${rxOf(r)}</span></div>`; }).join('') : '<div class="empty">No reactions yet.</div>'); }, true); sb();
 }
 function delPost(id){ if (confirm('Delete this post?')) removeRow('Posts', id); }
