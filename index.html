@@ -1011,7 +1011,7 @@ const mt = (text, tags) => { let h = esc(text); String(tags || '').split(',').ma
 const Mention = (() => {
   let box = null, cur = null, from = 0;
   const hide = () => { if (box) box.hidden = true; };
-  const pick = id => { const m = M(id); if (!m || !cur) return; const v = cur.value, caret = cur.selectionStart, add = '@' + m.name + ' '; cur.value = v.slice(0, from) + add + v.slice(caret); const pos = from + add.length; cur.setSelectionRange(pos, pos); hide(); cur.dispatchEvent(new Event('input', { bubbles:true })); cur.focus(); };
+  const pick = id => { const m = M(id); if (!m || !cur) return; const v = cur.value, caret = cur.selectionStart, add = '@' + m.name + ' '; cur.value = v.slice(0, from) + add + v.slice(caret); const pos = from + add.length; cur.setSelectionRange(pos, pos); if (box) box.style.pointerEvents = 'auto'; setTimeout(hide, 350); cur.dispatchEvent(new Event('input', { bubbles:true })); cur.focus(); };
   document.addEventListener('input', e => {
     const el = e.target; if (!el.matches || !el.matches('[data-mention]')) return;
     const caret = el.selectionStart ?? el.value.length, before = el.value.slice(0, caret), mm = /(^|\s)@([^@\n]{0,28})$/.exec(before);
@@ -1019,9 +1019,12 @@ const Mention = (() => {
     const q = mm[2].toLowerCase(), list = st.db.members.filter(m => !m.passed && m.id !== st.db.me && m.name && (!q || m.name.toLowerCase().split(/\s+/).some(w => w.startsWith(q)) || m.name.toLowerCase().startsWith(q))).slice(0, 5);
     if (!list.length){ hide(); return; }
     cur = el; from = caret - mm[2].length - 1;
-    if (!box){ box = document.createElement('div'); box.id = 'mpick'; document.body.appendChild(box); box.addEventListener('pointerdown', ev => { const b = ev.target.closest('[data-id]'); if (b){ ev.preventDefault(); pick(b.dataset.id); } }); }
+    if (q.length >= 3 && list.length === 1 && /^insert/.test(e.inputType || '') && !(e.isComposing)){ pick(list[0].id); return; }
+    if (!box){ box = document.createElement('div'); box.id = 'mpick'; document.body.appendChild(box); box.addEventListener('pointerdown', ev => { const b = ev.target.closest('[data-id]'); if (b){ ev.preventDefault(); ev.stopPropagation(); pick(b.dataset.id); } }); ['click','pointerup','touchend','mousedown'].forEach(t => box.addEventListener(t, ev => { ev.preventDefault(); ev.stopPropagation(); })); }
     box.innerHTML = list.map(m => `<div class="mp" data-id="${m.id}">${av(m, 30)}<span>${esc(m.name)}</span></div>`).join(''); box.hidden = false;
-    const r = el.getBoundingClientRect(); box.style.left = Math.max(8, r.left) + 'px'; box.style.width = Math.min(320, innerWidth - 16) + 'px'; box.style.bottom = Math.max(8, innerHeight - r.top + 6) + 'px';
+    box.style.pointerEvents = 'auto'; const r = el.getBoundingClientRect(), vv = window.visualViewport, vh = vv ? vv.height : innerHeight, vt = vv ? vv.offsetTop : 0, need = Math.min(240, list.length * 46 + 10); box.style.left = Math.max(8, r.left) + 'px'; box.style.width = Math.min(320, innerWidth - 16) + 'px';
+    if (r.top - vt >= need + 70){ box.style.top = 'auto'; box.style.bottom = Math.max(8, innerHeight - r.top + 6) + 'px'; }
+    else { box.style.bottom = 'auto'; box.style.top = Math.min(r.top + 58, vt + vh - need - 8) + 'px'; }
   });
   document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-mention]')) setTimeout(hide, 150); });
   return { hide };
