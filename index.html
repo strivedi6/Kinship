@@ -260,6 +260,12 @@ form .btn.block{margin-top:16px}
 .cedit-l{font-size:13px;font-weight:600;color:var(--accent);padding:4px 6px}
 .cedit{margin-top:6px}.cedit input{width:100%;height:42px;border-radius:14px;padding:0 12px;font-size:16px}.cedit-b{display:flex;gap:8px;margin-top:8px}
 .np-go{position:relative;overflow:visible}.np-go.is-busy{pointer-events:none;opacity:1}.np-go .runring{position:absolute;left:-4px;top:-4px;pointer-events:none;overflow:visible}.np-go .runring rect{fill:none;stroke-width:2.5;stroke-linecap:round}.np-go .runring .trk{stroke:color-mix(in srgb,var(--accent) 22%,transparent)}.np-go .runring .run{stroke:var(--accent);stroke-dasharray:24 76;animation:runline 1.6s linear infinite}
+.pc-acts{gap:10px;padding-top:12px}
+.pc-pill{display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 16px;border-radius:18px;background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:inset 0 0 0 1.5px var(--sep),0 1px 0 rgba(255,255,255,.04) inset}
+.pc-acts .pc-pill button{min-height:44px;gap:8px}.pc-acts .pc-pill .pc-lk{margin-left:0;padding:0;min-width:0;font-size:17px}.pc-acts .pc-pill .pc-lk .rx-st{display:none}
+.pc-rx svg,.pc-rx.on svg{width:25px;height:25px}.pc-rx:not(.on) svg{color:#FF5C70}.pc-pill .pc-rx.on:has(.rx-e){}
+.pc-pill span{font-size:17px;font-variant-numeric:tabular-nums}
+.pc-car .dots{justify-content:flex-end;padding-right:6px;margin-top:12px}
 #sheetWrap.on{animation:fadeIn .25s ease}
 #sheetWrap.on #sheet{animation:sheetRise .75s cubic-bezier(.25,.75,.3,1)}#sheetWrap.on{animation:fadeIn .4s ease}
 @keyframes fadeIn{from{opacity:0}}
@@ -1810,7 +1816,7 @@ function postCard(p){
       : pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
       : pics.length ? `<div class="pc-car"><div class="pc-track" onscroll="carDots(this)">${pics.map((id, i) => `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',${i})" aria-label="Open photo ${i + 1}"><img data-photo="${esc(id)}" alt="" draggable="false"></button>`).join('')}</div><span class="pc-count">1/${pics.length}</span><div class="dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`
       : t ? `<div class="pc-text">${cap}</div>` : ''}
-    <div class="pc-acts"><button class="pc-rx ${mine ? 'on' : ''}" onpointerdown="rxHold(event,'p','${p.id}')" onpointerup="rxRel()" onpointerleave="rxRel()" onpointercancel="rxRel()" oncontextmenu="return rxCtx(event,'p','${p.id}')" onclick="if(rxFired){rxFired=false;return}react('${p.id}')" aria-label="React">${mine ? (mineR.emoji && mineR.emoji !== '❤️' ? `<span class="rx-e">${mineR.emoji}</span>` : ICO_HEART_F) : ICO_HEART_O}</button>${rs.length ? `<button class="pc-lk" onclick="likesSheet('${p.id}')" aria-label="See reactions">${rxStack(rs)}${kfmt(rs.length)}</button>` : ''}<button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}<span>${cs ? kfmt(cs) : ''}</span></button>${tagStack(p)}</div>
+    <div class="pc-acts"><div class="pc-pill"><button class="pc-rx ${mine ? 'on' : ''}" onpointerdown="rxHold(event,'p','${p.id}')" onpointerup="rxRel()" onpointerleave="rxRel()" onpointercancel="rxRel()" oncontextmenu="return rxCtx(event,'p','${p.id}')" onclick="if(rxFired){rxFired=false;return}react('${p.id}')" aria-label="React">${mine ? (mineR.emoji && mineR.emoji !== '❤️' ? `<span class="rx-e">${mineR.emoji}</span>` : ICO_HEART_F) : ICO_HEART_O}</button>${rs.length ? `<button class="pc-lk" onclick="likesSheet('${p.id}')" aria-label="See reactions">${rxStack(rs)}${kfmt(rs.length)}</button>` : ''}</div><div class="pc-pill"><button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}${cs ? `<span>${kfmt(cs)}</span>` : ''}</button></div>${tagStack(p)}</div>
     ${(pics.length || vd) && t ? cap : ''}
   </article>`;
 }
