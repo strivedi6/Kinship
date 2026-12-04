@@ -248,6 +248,17 @@ form .btn.block{margin-top:16px}
 .np .picks{margin-top:12px}
 .np-tiles{display:flex;gap:12px;margin-top:12px}.np-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border-radius:24px;background:var(--glass);box-shadow:0 0 0 .5px var(--rim);color:var(--accent)}.np-t b{font-size:16px;font-weight:600;color:var(--ink);margin-top:4px}.np-t small{font-size:13px;color:var(--muted)}.np-t[hidden]{display:none}
 .np-go{width:100%;min-height:52px;margin-top:16px;border-radius:1000px;background:var(--accent);color:var(--onacc);font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.pc-rx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.pc-rx .rx-e{font-size:23px;line-height:1;display:block}
+.pc-lk .rx-st{margin-right:4px;font-size:15px;letter-spacing:-2px}
+.rxbar{display:flex;gap:4px;align-items:center;justify-content:space-between;padding:6px 2px 14px}.rxbar button{flex:1;height:44px;border-radius:14px;font-size:24px;background:var(--fill3);box-shadow:0 0 0 .5px var(--rim)}.rxbar button.on{background:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:0 0 0 1.5px var(--accent)}.rxbar .rxp-plus{font-size:20px;color:var(--accent)}
+#rxbd{position:fixed;inset:0;z-index:99998;background:transparent}
+#rxp{position:fixed;z-index:99999;max-width:calc(100vw - 16px);padding:6px;border-radius:26px;background:var(--glass,rgba(40,40,44,.92));-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 0 0 .5px var(--rim),0 14px 40px rgba(0,0,0,.35);transform:scale(.6);opacity:0;transition:transform .32s cubic-bezier(.3,1.5,.5,1),opacity .18s}#rxp.in{transform:none;opacity:1}
+.rxp-r{display:flex;gap:2px;align-items:center}.rxp-g{display:none;grid-template-columns:repeat(8,1fr);gap:2px;margin-top:4px;padding-top:4px;border-top:1px solid var(--sep)}#rxp.more .rxp-g{display:grid}
+#rxp button{width:40px;height:40px;border-radius:50%;font-size:25px;line-height:1;display:grid;place-items:center;transition:transform .15s}#rxp button:active{transform:scale(1.35)}#rxp button.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}#rxp .rxp-plus{font-size:20px;color:var(--accent)}
+.cacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.crx{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;background:var(--fill3);box-shadow:0 0 0 .5px var(--rim);font-size:15px;color:var(--ink)}.crx b{font-size:12.5px;font-weight:600;color:var(--muted)}.crx.on{background:color-mix(in srgb,var(--accent) 20%,transparent);box-shadow:0 0 0 1.2px var(--accent)}.crx.on b{color:var(--accent)}.crx.add{padding:0 9px;color:var(--muted)}
+.cedit-l{font-size:13px;font-weight:600;color:var(--accent);padding:4px 6px}
+.cedit{margin-top:6px}.cedit input{width:100%;height:42px;border-radius:14px;padding:0 12px;font-size:16px}.cedit-b{display:flex;gap:8px;margin-top:8px}
+.np-go{position:relative;overflow:visible}.np-go.is-busy{pointer-events:none;opacity:1}.np-go .runring{position:absolute;left:-4px;top:-4px;pointer-events:none;overflow:visible}.np-go .runring rect{fill:none;stroke-width:2.5;stroke-linecap:round}.np-go .runring .trk{stroke:color-mix(in srgb,var(--accent) 22%,transparent)}.np-go .runring .run{stroke:var(--accent);stroke-dasharray:24 76;animation:runline 1.6s linear infinite}
 #sheetWrap.on{animation:fadeIn .25s ease}
 #sheetWrap.on #sheet{animation:sheetRise .75s cubic-bezier(.25,.75,.3,1)}#sheetWrap.on{animation:fadeIn .4s ease}
 @keyframes fadeIn{from{opacity:0}}
@@ -1784,7 +1795,7 @@ function postWhen(ts){ const d = new Date(Number(ts)), s = (Date.now() - d) / 10
 const photosOf = p => String(p.photo || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 5);
 const kfmt = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'K' : String(n);
 function postCard(p){
-  const a = M(p.by) || { name:'Family member', id:p.by }, rs = st.db.reactions.filter(r => r.postId === p.id), mine = rs.some(r => r.by === st.db.me), cs = st.db.comments.filter(c => c.postId === p.id).length;
+  const a = M(p.by) || { name:'Family member', id:p.by }, rs = st.db.reactions.filter(r => r.postId === p.id && !r.cid), mineR = rs.find(r => r.by === st.db.me), mine = !!mineR, cs = st.db.comments.filter(c => c.postId === p.id).length;
   const place = [a.city, a.country ? cname(a.country) : ''].filter(Boolean).join(', ');
   const t = String(p.text || ''), long = t.length > 120 || t.split('\n').length > 3;
   const cap = t ? (long ? `<p class="cap" onclick="this.classList.add('open')"><span class="full">${mt(t, p.tags)}</span><span class="short">${mt(t.slice(0, 110).split('\n').slice(0, 3).join('\n').replace(/\s+\S*$/, ''), p.tags)}…<b>more</b></span></p>` : `<p class="cap">${mt(t, p.tags)}</p>`) : '';
@@ -1795,7 +1806,7 @@ function postCard(p){
       : pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
       : pics.length ? `<div class="pc-car"><div class="pc-track" onscroll="carDots(this)">${pics.map((id, i) => `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',${i})" aria-label="Open photo ${i + 1}"><img data-photo="${esc(id)}" alt="" draggable="false"></button>`).join('')}</div><span class="pc-count">1/${pics.length}</span><div class="dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`
       : t ? `<div class="pc-text">${cap}</div>` : ''}
-    <div class="pc-acts"><button class="${mine ? 'on' : ''}" onclick="react('${p.id}')" aria-label="Love">${mine ? ICO_HEART_F : ICO_HEART_O}</button>${rs.length ? `<button class="pc-lk" onclick="likesSheet('${p.id}')" aria-label="See who liked">${kfmt(rs.length)}</button>` : ''}<button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}<span>${cs ? kfmt(cs) : ''}</span></button>${tagStack(p)}</div>
+    <div class="pc-acts"><button class="pc-rx ${mine ? 'on' : ''}" onpointerdown="rxHold(event,'p','${p.id}')" onpointerup="rxRel()" onpointerleave="rxRel()" onpointercancel="rxRel()" oncontextmenu="return rxCtx(event,'p','${p.id}')" onclick="if(rxFired){rxFired=false;return}react('${p.id}')" aria-label="React">${mine ? (mineR.emoji && mineR.emoji !== '❤️' ? `<span class="rx-e">${mineR.emoji}</span>` : ICO_HEART_F) : ICO_HEART_O}</button>${rs.length ? `<button class="pc-lk" onclick="likesSheet('${p.id}')" aria-label="See reactions">${rxStack(rs)}${kfmt(rs.length)}</button>` : ''}<button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}<span>${cs ? kfmt(cs) : ''}</span></button>${tagStack(p)}</div>
     ${(pics.length || vd) && t ? cap : ''}
   </article>`;
 }
@@ -1908,11 +1919,36 @@ function vFeed(){
   return topBar('Family feed', 'Photos and news') + (ro() ? '' : `<button class="card row feed-add" style="width:100%;text-align:left;align-items:center;gap:12px" onclick="composeSheet()">${av(me(), 40)}<span class="grow muted">Share a photo or some news…</span><span class="btn sm">Post</span></button>`) +
   (all.length ? ppl + bar + (ps.length ? (view === 'grid' ? `<div class="ftgrid">${ps.slice(0, n).map(feedTile).join('')}</div>` : `<div class="feedgrid">${ps.slice(0, n).map(postCard).join('')}</div>`) + (ps.length > n ? `<button class="btn ghost block" onclick="st.feedN+=20;render()">Show more</button>` : '') : `<div class="card empty">No posts for ${esc(first(M(who)))} yet.</div>`) : `<div class="card empty">No posts yet.</div>`);
 }
-function likesSheet(id){
-  const sb = subSheet(id); openSheet(() => { const rs = st.db.reactions.filter(r => r.postId === id).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    return `<div class="sh"><h2>Liked by · ${rs.length}</h2><button class="x" onclick="closeSheet()">×</button></div>` + (rs.length ? rs.map(r => { const a = M(r.by) || {}; return `<div class="row" style="align-items:center;padding:8px 0;gap:12px">${av(a, 40)}<div class="grow"><div class="b">${esc(a.name || 'Family member')}</div>${r.ts ? `<div class="small muted">${ago(r.ts)}</div>` : ''}</div><span style="font-size:18px">❤️</span></div>`; }).join('') : '<div class="empty">No likes yet.</div>'); }, true); sb();
+const RX_QUICK = ['❤️','😂','😮','😢','🙏','👍','🎉'];
+const RX_MORE = ['😍','🥰','😘','🤗','😊','😁','🤣','😇','😎','🤩','🥳','😭','😡','🤔','😴','🤯','🙌','👏','💪','🙏','👌','✌️','🤞','🫶','💖','💕','💯','🔥','✨','🌟','🎂','🎁','🍰','🌸','🌈','☀️','🐶','🐱','👶','🏠'];
+const rxOf = r => (r && r.emoji) || '❤️';
+const rxStack = rs => { const seen = {}; rs.forEach(r => { const e = rxOf(r); seen[e] = (seen[e] || 0) + 1; }); const top = Object.keys(seen).sort((a, b) => seen[b] - seen[a]).slice(0, 3); return `<span class="rx-st">${top.join('')}</span>`; };
+let rxFired = false, rxTimer = null;
+function rxHold(ev, kind, id){ rxFired = false; clearTimeout(rxTimer); const el = ev.currentTarget; rxTimer = setTimeout(() => { rxFired = true; rxPick(el, kind, id); }, 380); }
+function rxRel(){ clearTimeout(rxTimer); }
+function rxCtx(ev, kind, id){ ev.preventDefault(); clearTimeout(rxTimer); rxFired = true; rxPick(ev.currentTarget, kind, id); return false; }
+function rxClose(){ document.querySelectorAll('#rxbd,#rxp').forEach(e => e.remove()); }
+function rxMore(){ const p = $('#rxp'); if (!p) return; p.classList.toggle('more'); const r = p.getBoundingClientRect(); if (r.bottom > innerHeight - 12) p.style.top = Math.max(8, innerHeight - 12 - r.height) + 'px'; }
+function rxPick(anchor, kind, id){
+  if (ro()){ toast(RO_MSG); return; } rxClose(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+  const mine = kind === 'p' ? (st.db.reactions.find(r => r.id === id + '_' + st.db.me) || {}).emoji : (st.db.reactions.find(r => r.cid === id && r.by === st.db.me) || {}).emoji;
+  const pick = e => { rxClose(); kind === 'p' ? reactWith(id, e) : creact(id, e); };
+  window._rxPick = pick;
+  const btn = e => `<button class="${mine === e ? 'on' : ''}" onclick="_rxPick('${e}')">${e}</button>`;
+  document.body.insertAdjacentHTML('beforeend', `<div id="rxbd" onclick="rxClose()"></div><div id="rxp"><div class="rxp-r">${RX_QUICK.map(btn).join('')}<button class="rxp-plus" aria-label="More" onclick="rxMore()">＋</button></div><div class="rxp-g">${RX_MORE.map(btn).join('')}</div></div>`);
+  const p = $('#rxp'), r = anchor.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), innerWidth - pw - 8), y = r.top - ph - 10, below = false;
+  if (y < 8){ y = r.bottom + 10; below = true; }
+  p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.transformOrigin = (r.left + r.width / 2 - x) + 'px ' + (below ? '0' : '100%'); p.classList.add('in');
 }
-function react(id){ Motion.haptic(); const rid = id + '_' + st.db.me; st.db.reactions.some(r => r.id === rid) ? removeRow('Reactions', rid) : save('Reactions', { id:rid, postId:id, emoji:'❤️' }).catch(() => {}); }
+function reactWith(id, e){ Motion.haptic(); const rid = id + '_' + st.db.me, cur = st.db.reactions.find(r => r.id === rid); if (cur && rxOf(cur) === e) removeRow('Reactions', rid); else save('Reactions', { id: rid, postId: id, emoji: e }).catch(() => {}); }
+function creact(cid, e){ Motion.haptic(); const cm = st.db.comments.find(x => x.id === cid); if (!cm) return; const rid = 'c' + cid + '_' + st.db.me, cur = st.db.reactions.find(r => r.id === rid); if (cur && rxOf(cur) === e) removeRow('Reactions', rid); else save('Reactions', { id: rid, postId: cm.postId, cid, emoji: e }).catch(() => {}); }
+function react(id){ Motion.haptic(); const rid = id + '_' + st.db.me; st.db.reactions.some(r => r.id === rid) ? removeRow('Reactions', rid) : save('Reactions', { id: rid, postId: id, emoji: '❤️' }).catch(() => {}); }
+function likesSheet(id){
+  const sb = subSheet(id); openSheet(() => { const rs = st.db.reactions.filter(r => r.postId === id && !r.cid).sort((a, b) => (b.ts || 0) - (a.ts || 0)), mine = (rs.find(r => r.by === st.db.me) || {}).emoji;
+    const bar = ro() ? '' : `<div class="rxbar">${RX_QUICK.map(e => `<button class="${mine === e ? 'on' : ''}" onclick="reactWith('${id}','${e}')">${e}</button>`).join('')}<button class="rxp-plus" aria-label="More" onclick="rxPick(this,'p','${id}')">＋</button></div>`;
+    return `<div class="sh"><h2>Reactions · ${rs.length}</h2><button class="x" onclick="closeSheet()">×</button></div>${bar}` + (rs.length ? rs.map(r => { const a = M(r.by) || {}; return `<div class="row" style="align-items:center;padding:8px 0;gap:12px">${av(a, 40)}<div class="grow"><div class="b">${esc(a.name || 'Family member')}</div>${r.ts ? `<div class="small muted">${ago(r.ts)}</div>` : ''}</div><span style="font-size:22px">${rxOf(r)}</span></div>`; }).join('') : '<div class="empty">No reactions yet.</div>'); }, true); sb();
+}
 function delPost(id){ if (confirm('Delete this post?')) removeRow('Posts', id); }
 let pendingPhotos = [], pendingVideo = null;
 const MAX_PICS = 5;
@@ -1969,10 +2005,16 @@ function doPost(ev, text, tags){
   }, pics.length > 1 ? 'Uploading photos…' : 'Sharing…');
   return false;
 }
+function editComment(id){ st.editC = id; render(); setTimeout(() => { const i = document.querySelector('#sheet .cedit input'); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 60); }
+function saveComment(ev, id){ ev.preventDefault(); const cm = st.db.comments.find(x => x.id === id), v = ev.target.t.value.trim(); st.editC = null; if (!cm || !v || v === cm.text){ render(); return false; } save('Comments', { id, text: v, tags: tagsOf(v), edited: '1' }).catch(() => {}); return false; }
 function postSheet(id){
-  const sb = subSheet(id); openSheet(() => { const p = st.db.posts.find(x => x.id === id); if (!p) return '<div class="empty">Post removed.</div>'; const cs = st.db.comments.filter(c => c.postId === id).sort((a, b) => a.ts - b.ts);
-    const lk = st.db.reactions.filter(r => r.postId === id).map(r => M(r.by)).filter(Boolean), lkNames = lk.slice(0, 2).map(first).join(', ') + (lk.length > 2 ? ` and ${lk.length - 2} other${lk.length - 2 === 1 ? '' : 's'}` : '');
-    return `<div class="sh"><h2>Comments</h2><button class="x" onclick="closeSheet()">×</button></div>${lk.length ? `<button class="pc-likedby" onclick="likesSheet('${id}')"><span class="stk">${lk.slice(0, 4).map((m, i) => `<span style="margin-left:${i ? -9 : 0}px">${av(m, 28)}</span>`).join('')}</span><span>Liked by <b>${esc(lkNames)}</b></span></button>` : ''}${cs.length ? cs.map(c => { const a = M(c.by) || {}; return `<div class="row" style="align-items:flex-start;padding:8px 0">${av(a, 34)}<div class="grow"><span class="b">${esc(first(a))}</span> <span class="small muted">${ago(c.ts)}</span><div style="overflow-wrap:anywhere">${mt(c.text, c.tags)}</div></div>${(c.by === st.db.me || isAdmin()) ? `<button class="x" onclick="removeRow('Comments','${c.id}')">×</button>` : ''}</div>`; }).join('') : '<div class="empty">Be the first to comment.</div>'}<form class="cbar" onsubmit="event.preventDefault();const v=this.c.value.trim();if(v){save('Comments',{postId:'${id}',text:v,tags:tagsOf(v)}).catch(()=>{})}return false"><input type="text" name="c" data-mention placeholder="Write a comment" maxlength="500" autocomplete="off"><button class="send" aria-label="Send"><svg viewBox="0 0 24 24">${ICO.send}</svg></button></form>`; }, true); sb();
+  st.editC = null; const sb = subSheet(id); openSheet(() => { const p = st.db.posts.find(x => x.id === id); if (!p) return '<div class="empty">Post removed.</div>'; const cs = st.db.comments.filter(c => c.postId === id).sort((a, b) => a.ts - b.ts), me = st.db.me;
+    const lk = st.db.reactions.filter(r => r.postId === id && !r.cid).map(r => M(r.by)).filter(Boolean), lkNames = lk.slice(0, 2).map(first).join(', ') + (lk.length > 2 ? ` and ${lk.length - 2} other${lk.length - 2 === 1 ? '' : 's'}` : '');
+    const row = c => { const a = M(c.by) || {}, own = c.by === me, ed = st.editC === c.id, rs = st.db.reactions.filter(r => r.cid === c.id), grp = {}; rs.forEach(r => { const e = rxOf(r); (grp[e] = grp[e] || []).push(r.by); });
+      const chips = Object.keys(grp).map(e => `<button class="crx ${grp[e].includes(me) ? 'on' : ''}" onclick="creact('${c.id}','${e}')">${e}<b>${grp[e].length}</b></button>`).join('');
+      const body = ed ? `<form class="cedit" onsubmit="return saveComment(event,'${c.id}')"><input type="text" name="t" data-mention value="${esc(c.text)}" maxlength="500" autocomplete="off"><div class="cedit-b"><button class="btn sm">Save</button><button type="button" class="btn sm ghost" onclick="st.editC=null;render()">Cancel</button></div></form>` : `<div style="overflow-wrap:anywhere">${mt(c.text, c.tags)}</div>`;
+      return `<div class="row" style="align-items:flex-start;padding:8px 0">${av(a, 34)}<div class="grow"><span class="b">${esc(first(a))}</span> <span class="small muted">${ago(c.ts)}${c.edited ? ' · edited' : ''}</span>${body}${ed ? '' : `<div class="cacts">${chips}${ro() ? '' : `<button class="crx add" onclick="rxPick(this,'c','${c.id}')" aria-label="React"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="12" r="8.2"/><path d="M7.8 14a4.2 4.2 0 0 0 6.4 0M9 9.6v.4M13 9.6v.4M19 3v5M16.5 5.5h5"/></svg></button>`}${own && !ro() ? `<button class="cedit-l" onclick="editComment('${c.id}')">Edit</button>` : ''}</div>`}</div>${(own || isAdmin()) && !ed ? `<button class="x" onclick="removeRow('Comments','${c.id}')">×</button>` : ''}</div>`; };
+    return `<div class="sh"><h2>Comments</h2><button class="x" onclick="closeSheet()">×</button></div>${lk.length ? `<button class="pc-likedby" onclick="likesSheet('${id}')"><span class="stk">${lk.slice(0, 4).map((m, i) => `<span style="margin-left:${i ? -9 : 0}px">${av(m, 28)}</span>`).join('')}</span><span>Reacted by <b>${esc(lkNames)}</b></span></button>` : ''}${cs.length ? cs.map(row).join('') : '<div class="empty">Be the first to comment.</div>'}<form class="cbar" onsubmit="event.preventDefault();const v=this.c.value.trim();if(v){save('Comments',{postId:'${id}',text:v,tags:tagsOf(v)}).catch(()=>{})}return false"><input type="text" name="c" data-mention placeholder="Write a comment" maxlength="500" autocomplete="off"><button class="send" aria-label="Send"><svg viewBox="0 0 24 24">${ICO.send}</svg></button></form>`; }, true); sb();
 }
 
 /* ---------- KIDS ---------- */

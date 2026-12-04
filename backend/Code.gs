@@ -13,8 +13,8 @@ const MEDIA_FOLDER_ID = '1Nr_Q34Kr27e9RV5KPkL0VA6Ye0Ty8UnG';
 const SCHEMA = {
   Members: ['id','name','nick','gender','role','birth','passed','country','city','tz','fatherId','motherId','spouseId','anniv','avatar','about','favFood','favColor','hobby','askMe','by','ts','folder','pinHash','salt','fails','lockUntil','pinLen','viewOnly','photo','religion','avVideo'],
   Posts: ['id','by','text','photo','ts','tags','video','edited'],
-  Comments: ['id','postId','by','text','ts','tags'],
-  Reactions: ['id','postId','by','emoji','ts'],
+  Comments: ['id','postId','by','text','ts','tags','edited'],
+  Reactions: ['id','postId','by','emoji','ts','cid'],
   Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo','toCountry'],
   Habits: ['id','by','title','emoji','points','who','days','active','ts'],
   Logs: ['id','habitId','memberId','date','points','by','ts'],
@@ -388,11 +388,14 @@ function put(me, table, row) {
         const poster = old ? old.by : me.id, real = {}; readAll('Members').forEach(function (m) { real[m.id] = 1; });
         const picks = String(r.tags || '').split(',').filter(function (x) { return x && x !== poster && real[x]; }), ment = mentionIds(r.text, poster).split(',').filter(String);
         r.tags = picks.concat(ment.filter(function (x) { return picks.indexOf(x) < 0; })).slice(0, 40).join(',');
-      } else r.tags = mentionIds(r.text, old ? old.by : me.id);
+      } else { r.tags = mentionIds(r.text, old ? old.by : me.id); r.edited = old ? (String(old.text || '') !== String(r.text || '') ? '1' : (old.edited || '')) : ''; }
       if (table === 'Posts') r.edited = old ? (String(old.text || '') !== String(r.text || '') ? '1' : (old.edited || '')) : '';
       break;
     case 'Reactions':
-      r.by = me.id; r.id = r.postId + '_' + me.id; break;
+      r.by = me.id; r.emoji = String(r.emoji || '').replace(/\s/g, '').slice(0, 16) || '❤️';
+      r.cid = /^[A-Za-z0-9_\-]{1,80}$/.test(String(r.cid || '')) ? String(r.cid) : '';
+      if (r.cid) { const cm = findBy('Comments', r.cid); if (!cm || cm.postId !== r.postId) throw new Error('Comment not found'); }
+      r.id = r.cid ? 'c' + r.cid + '_' + me.id : r.postId + '_' + me.id; break;
     case 'Answers':
       r.memberId = me.id; r.id = r.week + '_' + me.id; break;
     case 'Events': case 'Habits': case 'Rewards':
@@ -468,6 +471,7 @@ function del(me, table, id) {
   else ownerOnly(me, old);
   dropRow(table, old._row);
   if (table === 'Posts') dropPostData(old);
+  if (table === 'Comments') purgeRows('Reactions', function (x) { return x.cid === old.id; });
   if (table === 'Members') dropMemberData(old);
   if (table === 'Members') readAll('Sessions').filter(function (s) { return s.memberId === id; }).reverse().forEach(function (s) { sh('Sessions').deleteRow(s._row); }); delete MEMO.Sessions;
   return {};
@@ -631,12 +635,20 @@ function announce(me, table, r, old) {
     if (fresh.length) push(fresh, shortName(poster || me) + ' tagged you in a post', r.text || 'Tap to see it.', 'post:' + r.id);
     return;
   }
+  if (old && table === 'Comments') {   // edited comment: only people who were not mentioned before are told
+    const before = String(old.tags || '').split(','), fresh = tagged.filter(function (x) { return before.indexOf(x) < 0; });
+    if (fresh.length) push(fresh, who + ' mentioned you in a comment', r.text, 'post:' + r.postId);
+    return;
+  }
   if (tagged.length && !old && (table === 'Posts' || table === 'Comments' || (table === 'Messages' && r.to === 'all')))
     push(tagged, who + (table === 'Posts' ? ' tagged you in a post' : table === 'Comments' ? ' mentioned you in a comment' : ' mentioned you in the family chat'), r.text || (r.video ? '🎬 Video' : '📷 Photo'), table === 'Messages' ? 'chat:all' : 'post:' + (table === 'Posts' ? r.id : r.postId));
   if (table === 'Posts' && !old) push(notTagged(everyoneBut(me.id)), who + (r.video ? ' shared a video' : r.photo ? (String(r.photo).split(',').length > 1 ? ' shared ' + String(r.photo).split(',').length + ' photos' : ' shared a photo') : ' shared an update'), r.text || 'Tap to see it.', 'post:' + r.id);
   else if ((table === 'Comments' || table === 'Reactions') && !old) {
     const p = findBy('Posts', r.postId);
-    if (p && p.by !== me.id && tagged.indexOf(p.by) < 0) push([p.by], who + (table === 'Comments' ? ' commented on your post' : ' loved your post'), table === 'Comments' ? r.text : (p.text || 'Your photo'), 'post:' + p.id);
+    if (table === 'Reactions' && r.cid) {
+      const cm = findBy('Comments', r.cid);
+      if (cm && cm.by !== me.id) push([cm.by], who + ' reacted ' + r.emoji + ' to your comment', cm.text, 'post:' + r.postId);
+    } else if (p && p.by !== me.id && tagged.indexOf(p.by) < 0) push([p.by], who + (table === 'Comments' ? ' commented on your post' : (r.emoji === '❤️' ? ' loved your post' : ' reacted ' + r.emoji + ' to your post')), table === 'Comments' ? r.text : (p.text || 'Your photo'), 'post:' + p.id);
   }
   else if (table === 'Events' && !old) {
     const inv = String(r.invited || '').split(',').filter(function (x) { return x && x !== me.id; });
