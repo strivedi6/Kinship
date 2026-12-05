@@ -389,7 +389,7 @@ function put(me, table, row) {
         const picks = String(r.tags || '').split(',').filter(function (x) { return x && x !== poster && real[x]; }), ment = mentionIds(r.text, poster).split(',').filter(String);
         r.tags = picks.concat(ment.filter(function (x) { return picks.indexOf(x) < 0; })).slice(0, 40).join(',');
       } else { r.tags = mentionIds(r.text, old ? old.by : me.id); r.edited = old ? (String(old.text || '') !== String(r.text || '') ? '1' : (old.edited || '')) : ''; }
-      if (table === 'Posts') r.edited = old ? (String(old.text || '') !== String(r.text || '') ? '1' : (old.edited || '')) : '';
+      if (table === 'Posts') r.edited = old ? ((String(old.text || '') !== String(r.text || '') || String(old.photo || '') !== String(r.photo || '')) ? '1' : (old.edited || '')) : '';
       break;
     case 'Reactions':
       r.by = me.id; r.emoji = String(r.emoji || '').replace(/\s/g, '').slice(0, 16) || '❤️';
