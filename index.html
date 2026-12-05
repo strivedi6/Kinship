@@ -268,6 +268,21 @@ form .btn.block{margin-top:16px}
 .pc-car .dots{justify-content:flex-end;padding-right:6px;margin-top:12px}
 #rxp{border-radius:999px;padding:6px 8px}#rxp .rxp-r{gap:4px}#rxp button{width:46px;height:46px}#rxp .rxp-plus{width:40px;height:40px;margin-left:2px;background:rgba(127,127,127,.22);color:var(--muted);font-size:24px;font-weight:300}
 #rxp.typing{width:min(320px,calc(100vw - 16px))}#rxIn{flex:1;min-width:0;height:44px;border:0!important;box-shadow:none!important;background:transparent!important;font-size:20px;padding:0 14px;color:var(--ink);outline:none}
+
+.pick .pk-up{position:absolute;inset:0;display:none;pointer-events:none}
+.pick.up-w .pk-up,.pick.up-g .pk-up,.pick.up-d .pk-up{display:block}
+.pick.up-w img,.pick.up-g img{filter:brightness(.55)}
+.pick.up-w button,.pick.up-g button,.pick.up-d button{display:none}
+.pick .pk-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.28)}
+.pick.up-g .pk-fill{border-right:2px solid rgba(255,255,255,.85);animation:pkFill 7s cubic-bezier(.2,.7,.3,1) forwards}
+.pick.up-d .pk-fill{width:100%;background:rgba(48,209,88,.18);transition:background .4s}
+@keyframes pkFill{from{width:0}to{width:92%}}
+.pick .pk-ok{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:#30d158;display:none;align-items:center;justify-content:center;animation:pkPop .35s cubic-bezier(.2,1.6,.4,1)}
+.pick .pk-ok svg{width:15px;height:15px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pick.up-d .pk-ok{display:flex}
+.pick .pk-sp{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:pkSpin .8s linear infinite;display:none}
+.pick.up-g .pk-sp{display:block}
+@keyframes pkSpin{to{transform:rotate(360deg)}}@keyframes pkPop{from{transform:scale(0)}}
 #sheetWrap.on{animation:fadeIn .25s ease}
 #sheetWrap.on #sheet{animation:sheetRise .75s cubic-bezier(.25,.75,.3,1)}#sheetWrap.on{animation:fadeIn .4s ease}
 @keyframes fadeIn{from{opacity:0}}
@@ -1983,7 +1998,7 @@ function composeSheet(){
 }
 function drawPicks(){
   const box = $('#picks'); if (!box) return;
-  box.innerHTML = pendingVideo ? `<div class="pick pickv"><img src="${pendingVideo.poster}" alt="" draggable="false"><span class="pk-t">▶ ${fmtS(pendingVideo.seconds)}</span><button type="button" aria-label="Remove" onclick="pendingVideo=null;drawPicks()">×</button></div>` : pendingPhotos.map((d, i) => `<div class="pick"><img src="${d}" alt="" draggable="false"><button type="button" aria-label="Remove" onclick="pendingPhotos.splice(${i},1);drawPicks()">×</button></div>`).join('');
+  box.innerHTML = pendingVideo ? `<div class="pick pickv"><img src="${pendingVideo.poster}" alt="" draggable="false"><span class="pk-t">▶ ${fmtS(pendingVideo.seconds)}</span><span class="pk-up"><i class="pk-fill"></i><i class="pk-sp"></i><b class="pk-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></span><button type="button" aria-label="Remove" onclick="pendingVideo=null;drawPicks()">×</button></div>` : pendingPhotos.map((d, i) => `<div class="pick"><img src="${d}" alt="" draggable="false"><span class="pk-up"><i class="pk-fill"></i><i class="pk-sp"></i><b class="pk-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></span><button type="button" aria-label="Remove" onclick="pendingPhotos.splice(${i},1);drawPicks()">×</button></div>`).join('');
   const av2 = $('#addVid'); if (av2) av2.hidden = !!pendingVideo || pendingPhotos.length > 0;
   const add = $('#addPics'); if (add){ add.hidden = !!pendingVideo || pendingPhotos.length >= MAX_PICS; const bt = add.querySelector('b'), sm = add.querySelector('small'); if (bt) bt.textContent = pendingPhotos.length ? 'Add more' : 'Add Photos'; if (sm) sm.textContent = pendingPhotos.length ? `${MAX_PICS - pendingPhotos.length} left` : `Up to ${MAX_PICS}`; }
 }
@@ -2006,6 +2021,7 @@ function askTags(text, already, byId, done, okLabel){
   el.addEventListener('click', e => { const b = e.target.closest('.tp-m'); if (b){ const id = b.dataset.id; pick.has(id) ? pick.delete(id) : pick.add(id); Motion.haptic(); draw(); return; }
     if (e.target.closest('.tp-ok')){ close(); done([...pick]); } else if (e.target.closest('.tp-no') || e.target === el) close(); });
 }
+const pkSet = (i, s) => { const t = document.querySelectorAll('#picks .pick')[i]; if (!t) return; t.classList.remove('up-w', 'up-g', 'up-d'); if (s) t.classList.add('up-' + s); };
 function submitPost(ev){
   const text = ev.target.text.value.trim(); if (!text && !pendingPhotos.length && !pendingVideo){ ev.preventDefault(); return false; }
   ev.preventDefault(); askTags(text, [], st.db.me, tg => doPost(ev, text, tg.join(','))); return false;
@@ -2013,15 +2029,15 @@ function submitPost(ev){
 function doPost(ev, text, tags){
   const pics = pendingPhotos.slice(0, MAX_PICS), pv = pendingVideo;
   if (pv){ busy(ev, async () => {
-    const poster = await api('upload', { dataUrl: pv.poster }), up = await api('uploadVideo', { dataUrl: pv.video });
+    pkSet(0, 'g'); const poster = await api('upload', { dataUrl: pv.poster }), up = await api('uploadVideo', { dataUrl: pv.video }); pkSet(0, 'd');
     photoMem.set(poster.id, Promise.resolve(pv.poster)); vidMem.set(up.id, Promise.resolve(pv.url));
     closeSheet(); st.tab = 'feed'; await save('Posts', { text, photo: '', video: up.id + ',' + poster.id, tags });
   }, 'Uploading video…'); return false; }
   busy(ev, async () => {
-    const ids = [];
-    for (let i = 0; i < pics.length; i++){ const b = ev.target.querySelector('button:not([type=button])'); if (b && pics.length > 1) b.textContent = `Uploading ${i + 1} of ${pics.length}…`;
-      const up = await api('upload', { dataUrl: pics[i] }); ids.push(up.id); photoMem.set(up.id, Promise.resolve(pics[i])); }
-    closeSheet(); st.tab = 'feed'; await save('Posts', { text, photo: ids.join(','), tags });
+    const ids = []; pics.forEach((_, i) => pkSet(i, 'w'));
+    for (let i = 0; i < pics.length; i++){ pkSet(i, 'g'); const b = ev.target.querySelector('button:not([type=button])'); if (b && pics.length > 1) b.textContent = `Uploading ${i + 1} of ${pics.length}…`;
+      let up; try { up = await api('upload', { dataUrl: pics[i] }); } catch(e){ pics.forEach((_, j) => pkSet(j, null)); throw e; } pkSet(i, 'd'); ids.push(up.id); photoMem.set(up.id, Promise.resolve(pics[i])); }
+    await new Promise(r => setTimeout(r, 450)); closeSheet(); st.tab = 'feed'; await save('Posts', { text, photo: ids.join(','), tags });
   }, pics.length > 1 ? 'Uploading photos…' : 'Sharing…');
   return false;
 }
