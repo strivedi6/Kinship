@@ -283,6 +283,14 @@ form .btn.block{margin-top:16px}
 .pick .pk-sp{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:pkSpin .8s linear infinite;display:none}
 .pick.up-g .pk-sp{display:block}
 @keyframes pkSpin{to{transform:rotate(360deg)}}@keyframes pkPop{from{transform:scale(0)}}
+
+.pick.pk-add{display:flex;align-items:center;justify-content:center;border:2px dashed var(--accent);background:var(--fill3);color:var(--accent);cursor:pointer}
+.pick.pk-add svg{width:30px;height:30px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+.pick.pk-add:active{opacity:.6}
+.ep-row{display:flex;gap:10px;margin-top:14px}
+.ep-row>*{flex:1;margin:0;height:50px;border-radius:26px;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.ep-del{background:var(--red,#ff3b30);color:#fff;border:0}
+.ep-del:active{opacity:.75}
 #sheetWrap.on{animation:fadeIn .25s ease}
 #sheetWrap.on #sheet{animation:sheetRise .75s cubic-bezier(.25,.75,.3,1)}#sheetWrap.on{animation:fadeIn .4s ease}
 @keyframes fadeIn{from{opacity:0}}
@@ -1844,7 +1852,7 @@ let editPics = [];
 function drawEPicks(){
   const box = $('#epicks'); if (!box) return;
   box.innerHTML = editPics.map((x, i) => `<div class="pick">${x.id ? `<img data-photo="${esc(x.id)}" alt="" draggable="false">` : `<img src="${x.data}" alt="" draggable="false">`}<span class="pk-up"><i class="pk-fill"></i><i class="pk-sp"></i><b class="pk-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></span><button type="button" aria-label="Remove" onclick="editPics.splice(${i},1);drawEPicks()">×</button></div>`).join('');
-  const add = $('#epAdd'); if (add){ add.hidden = editPics.length >= MAX_PICS; add.querySelector('b').textContent = editPics.length ? 'Add more photos' : 'Add photos'; }
+  if (editPics.length < MAX_PICS) box.insertAdjacentHTML('beforeend', '<div class="pick pk-add" role="button" tabindex="0" aria-label="Add photos" onclick="$(\'#epIn\').click()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>');
   try { loadPhotos(); } catch(e){}
 }
 async function pickEditPhotos(inp){
@@ -1855,8 +1863,8 @@ async function pickEditPhotos(inp){
 function editPost(id){
   const p = st.db.posts.find(x => x.id === id); if (!p || !(p.by === st.db.me || isAdmin())) return;
   const hasVid = !!videoOf(p); editPics = hasVid ? [] : photosOf(p).map(x => ({ id: x }));
-  const media = hasVid ? '' : `<div id="epicks" class="picks"></div><input type="file" id="epIn" accept="image/*" multiple hidden onchange="pickEditPhotos(this)"><button type="button" id="epAdd" class="btn line block" style="margin-top:10px" onclick="$('#epIn').click()"><b>Add photos</b></button>`;
-  const sb = subSheet(id); openSheet(() => `<div class="sh"><h2>Edit post</h2><button class="x" onclick="closeSheet()">×</button></div><form onsubmit="return submitEditPost(event,'${id}')"><textarea name="text" data-mention maxlength="2000" placeholder="Type @ to tag someone">${esc(p.text || '')}</textarea>${media}<p class="small muted">People you tag now, who were not tagged before, get a notification.</p><button class="btn block">Save</button></form><button class="btn line block" style="margin-top:10px;color:var(--red)" onclick="sheetBack=null;closeSheet();delPost('${id}')">Delete post</button>`); sb(); drawEPicks();
+  const media = hasVid ? '' : `<div id="epicks" class="picks"></div><input type="file" id="epIn" accept="image/*" multiple hidden onchange="pickEditPhotos(this)">`;
+  const sb = subSheet(id); openSheet(() => `<div class="sh"><h2>Edit post</h2><button class="x" onclick="closeSheet()">×</button></div><form onsubmit="return submitEditPost(event,'${id}')"><textarea name="text" data-mention maxlength="2000" placeholder="Type @ to tag someone">${esc(p.text || '')}</textarea>${media}<p class="small muted">People you tag now, who were not tagged before, get a notification.</p><div class="ep-row"><button type="button" class="ep-del" onclick="sheetBack=null;closeSheet();delPost('${id}')">Delete</button><button class="btn ep-save">Save</button></div></form>`); sb(); drawEPicks();
 }
 function submitEditPost(ev, id){
   ev.preventDefault(); const p = st.db.posts.find(x => x.id === id), text = ev.target.text.value.trim(), vd = videoOf(p), form = ev.target;
