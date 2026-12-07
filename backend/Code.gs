@@ -28,7 +28,7 @@ const SCHEMA = {
 };
 const SECRET = ['folder','pinHash','salt','fails','lockUntil','pinLen'];
 const DATA_TABLES = ['Members','Posts','Comments','Reactions','Events','Habits','Logs','Rewards','Redemptions','Answers','Wishes','Messages'];
-const WRITES = ['join','login','put','del','upload','uploadVideo','settings','setPin','signout','link','cleanup','rsvp','react'];
+const WRITES = ['join','login','put','del','upload','uploadVideo','settings','setPin','signout','link','cleanup','rsvp','react','track'];
 
 /* ---------------- one-time setup ---------------- */
 function setup() {
@@ -99,6 +99,8 @@ function route(q) {
     case 'setPin': setPin(me, q.pin); return {};
     case 'settings': return saveSettings(me, q);
     case 'read': return saveReads(me, q.map);
+    case 'track': return track(me, q);
+    case 'audit': return audit(me);
     case 'rsvp': return rsvp(me, q);
     case 'react': return reactMsg(me, q);
     case 'sigsend': return sigSend(me, q);
@@ -232,6 +234,29 @@ function saveReads(me, map) {
     setSetting('rlog:' + me.id, JSON.stringify(log.slice(-80))); bumpRc();
   }
   return { reads: ok };
+}
+/* Who has seen which post, and when each person last opened the app. Stored in Settings (seen:<id>, pv:<id>); only an admin can read it back. */
+function track(me, q) {
+  const now = Date.now(); setSetting('seen:' + me.id, String(now));
+  const ids = (Array.isArray(q.views) ? q.views : []).slice(0, 40).filter(function (x) { return /^[\w-]{1,40}$/.test(String(x)); });
+  if (ids.length) {
+    const pv = jget('pv:' + me.id, {}); let add = 0;
+    ids.forEach(function (id) { if (!pv[id]) { pv[id] = now; add++; } });
+    if (add) {
+      const keys = Object.keys(pv); if (keys.length > 300) keys.sort(function (a, b) { return pv[a] - pv[b]; }).slice(0, keys.length - 300).forEach(function (k) { delete pv[k]; });
+      setSetting('pv:' + me.id, JSON.stringify(pv));
+    }
+  }
+  return {};
+}
+function audit(me) {
+  if (me.role !== 'admin') throw new Error('Only an admin can see this');
+  const out = { seen: {}, views: {} };
+  readAll('Members').forEach(function (m) {
+    const t = Number(setting('seen:' + m.id)) || 0; if (t) out.seen[m.id] = t;
+    const pv = jget('pv:' + m.id, {}); Object.keys(pv).forEach(function (pid) { (out.views[pid] = out.views[pid] || {})[m.id] = pv[pid]; });
+  });
+  return out;
 }
 function jget(k, def) { try { const v = JSON.parse(setting(k) || 'null'); return v || def; } catch (e) { return def; } }
 function bumpRc() { try { CacheService.getScriptCache().put('rcv', String(Date.now()), 21600); } catch (e) {} }
@@ -524,7 +549,7 @@ function runCleanup() {
   out.wishes = purgeRows('Wishes', function (w) { return !members[w.memberId]; });
   out.messages = purgeRows('Messages', function (x) { return !members[x.by] || (x.to !== 'all' && !members[x.to]); });
   out.sessions = purgeRows('Sessions', function (s) { return !members[s.memberId]; });
-  out.settings = purgeRows('Settings', function (s) { return /^read:/.test(s.key) && !members[s.key.slice(5)]; });
+  out.settings = purgeRows('Settings', function (s) { return /^(read|seen|pv):/.test(s.key) && !members[s.key.slice(s.key.indexOf(':') + 1)]; });
   out.photos = 0; out.folders = 0;
   try {
     const root = DriveApp.getFolderById(setting('photoFolder') || MEDIA_FOLDER_ID), cutoff = Date.now() - 6 * 3600 * 1000, it = root.getFolders();

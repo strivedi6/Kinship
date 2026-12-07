@@ -1127,7 +1127,7 @@ window.addEventListener('offline', () => { Net.set(true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && st.db && st.token && OB.q.length) sync().catch(() => {}); });
 setInterval(() => { if (OB.q.length && st.db && st.token && navigator.onLine !== false) sync().catch(() => {}); }, 20000);
 const normDb = d => { if (d){ d.messages = d.messages || []; d.wishes = d.wishes || []; } return d; };
-function useData(d){ normDb(d); setTimeout(() => { try { wxLoad(); } catch(e){} }, 1500); setTimeout(maybePushAsk, 3500); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); hdWarm(); setTimeout(() => { try { hdLoad(); } catch(e){} }, 0); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
+function useData(d){ normDb(d); setTimeout(() => { try { if (Date.now() - lastTrack > 120000) trackNow(); loadAudit(); } catch(e){} }, 1200); setTimeout(() => { try { wxLoad(); } catch(e){} }, 1500); setTimeout(maybePushAsk, 3500); st.rv = d.rv || st.rv || ''; setTimeout(maybeCelebrate, 300); setTimeout(seedReads, 0); setTimeout(prefetchPhotos, 2500); st.msgSince = d.messages.reduce((x, m) => Math.max(x, Number(m.ts) || 0), 0); st.db = d; LS.set('db', d); hdWarm(); setTimeout(() => { try { hdLoad(); } catch(e){} }, 0); if (d.settings && d.settings.appName) document.title = d.settings.appName; pushLogin(); render(); tryGo(); }
 /* A session ended: clear the stored app shell and reload, so the newest version comes in with the next sign-in. */
 async function freshReload(){ try { if (window.caches){ const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('kinship-')).map(k => caches.delete(k))); } } catch(e){} location.reload(); }
 let syncing = null;
@@ -1245,7 +1245,7 @@ async function prefetchPhotos(){
 }
 const PR = LS.get('pr') || {}, arC = r => Math.min(1.91, Math.max(.6, r));
 function noteRatio(el, id){ if (!el.naturalWidth || !el.naturalHeight) return; const r = el.naturalWidth / el.naturalHeight, pc = el.closest('.pc'); if (!pc || pc.querySelector('.pc-ph img') !== el) return; if (Math.abs((PR[id] || 0) - r) > .001){ PR[id] = +r.toFixed(4); const ks = Object.keys(PR); if (ks.length > 600) delete PR[ks[0]]; LS.set('pr', PR); } pc.style.setProperty('--ar', arC(r).toFixed(4)); }
-function loadPhotos(){ try { loadVids(); } catch(e){} document.querySelectorAll('img[data-photo]').forEach(el => { const id = el.dataset.photo; el.removeAttribute('data-photo'); getPhoto(id).then(d => { if (d){ if (el.dataset.vp) el.addEventListener('load', () => fixPoster(el), { once:true }); if (el.closest('.pc-ph')) el.addEventListener('load', () => noteRatio(el, id), { once:true }); el.src = d; } }).catch(() => {}); }); }
+function loadPhotos(){ try { loadVids(); } catch(e){} try { watchPosts(); } catch(e){} document.querySelectorAll('img[data-photo]').forEach(el => { const id = el.dataset.photo; el.removeAttribute('data-photo'); getPhoto(id).then(d => { if (d){ if (el.dataset.vp) el.addEventListener('load', () => fixPoster(el), { once:true }); if (el.closest('.pc-ph')) el.addEventListener('load', () => noteRatio(el, id), { once:true }); el.src = d; } }).catch(() => {}); }); }
 
 /* ---------- videos: trim and crop on the phone, small files, kept on the device once downloaded ---------- */
 const vidMem = new Map(), VID_MAX_POST = 30, VID_MAX_AVATAR = 5;
@@ -1844,7 +1844,7 @@ function postCard(p){
       : pics.length === 1 ? `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',0)" aria-label="Open photo"><img data-photo="${esc(pics[0])}" alt="" draggable="false"></button>`
       : pics.length ? `<div class="pc-car"><div class="pc-track" onscroll="carDots(this)">${pics.map((id, i) => `<button class="pc-ph" onclick="openPhoto('${esc(p.photo)}',${i})" aria-label="Open photo ${i + 1}"><img data-photo="${esc(id)}" alt="" draggable="false"></button>`).join('')}</div><span class="pc-count">1/${pics.length}</span></div>`
       : t ? `<div class="pc-text">${cap}</div>` : ''}
-    <div class="pc-acts"><div class="pc-pill"><button class="pc-rx ${mine ? 'on' : ''}" onpointerdown="rxHold(event,'p','${p.id}')" onpointerup="rxRel()" onpointerleave="rxRel()" onpointercancel="rxRel()" oncontextmenu="return rxCtx(event,'p','${p.id}')" onclick="if(rxFired){rxFired=false;return}react('${p.id}')" aria-label="React">${mine ? (mineR.emoji && mineR.emoji !== '❤️' ? `<span class="rx-e">${mineR.emoji}</span>` : ICO_HEART_F) : ICO_HEART_O}</button>${rs.length ? `<button class="pc-lk" onclick="likesSheet('${p.id}')" aria-label="See reactions">${rxStack(rs)}${kfmt(rs.length)}</button>` : ''}</div><div class="pc-pill"><button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}${cs ? `<span>${kfmt(cs)}</span>` : ''}</button></div>${tagStack(p)}</div>
+    <div class="pc-acts"><div class="pc-pill"><button class="pc-rx ${mine ? 'on' : ''}" onpointerdown="rxHold(event,'p','${p.id}')" onpointerup="rxRel()" onpointerleave="rxRel()" onpointercancel="rxRel()" oncontextmenu="return rxCtx(event,'p','${p.id}')" onclick="if(rxFired){rxFired=false;return}react('${p.id}')" aria-label="React">${mine ? (mineR.emoji && mineR.emoji !== '❤️' ? `<span class="rx-e">${mineR.emoji}</span>` : ICO_HEART_F) : ICO_HEART_O}</button>${rs.length ? `<button class="pc-lk" onclick="likesSheet('${p.id}')" aria-label="See reactions">${rxStack(rs)}${kfmt(rs.length)}</button>` : ''}</div><div class="pc-pill"><button onclick="postSheet('${p.id}')" aria-label="Comments">${ICO_BUBBLE}${cs ? `<span>${kfmt(cs)}</span>` : ''}</button></div>${isAdmin() && !DEMO ? `<div class="pc-pill"><button onclick="seenSheet('${p.id}')" aria-label="Who has seen this">${ICO_EYE}<span data-eye="${p.id}">${eyeN(p.id)}</span></button></div>` : ''}${tagStack(p)}</div>
     ${(pics.length || vd) && t ? cap : ''}
   </article>`;
 }
@@ -2020,6 +2020,38 @@ function likesSheet(id){
     return `<div class="sh"><h2>Reactions · ${rs.length}</h2><button class="x" onclick="closeSheet()">×</button></div>${bar}` + (rs.length ? rs.map(r => { const a = M(r.by) || {}; return `<div class="row" style="align-items:center;padding:8px 0;gap:12px">${av(a, 40)}<div class="grow"><div class="b">${esc(a.name || 'Family member')}</div>${r.ts ? `<div class="small muted">${ago(r.ts)}</div>` : ''}</div><span style="font-size:22px">${rxOf(r)}</span></div>`; }).join('') : '<div class="empty">No reactions yet.</div>'); }, true); sb();
 }
 function delPost(id){ if (confirm('Delete this post?')) removeRow('Posts', id); }
+
+/* ---- who has seen a post / when people last opened the app ---- */
+const ICO_EYE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+let AUD = null, audAt = 0, viewQ = new Set(), viewT = null, viewIO = null, lastTrack = 0;
+const SEENP = new Set((() => { try { return LS.get('seenp') || []; } catch(e){ return []; } })());
+const eyeN = id => { const v = AUD && AUD.views[id]; return v ? Object.keys(v).length : (AUD ? 0 : ''); };
+function trackNow(){ if (DEMO || !st.token || !st.db) return; const views = [...viewQ].slice(0, 40); views.forEach(x => viewQ.delete(x)); lastTrack = Date.now(); api('track', { views }).then(() => { views.forEach(x => SEENP.add(x)); try { LS.set('seenp', [...SEENP].slice(-400)); } catch(e){} }).catch(() => { views.forEach(x => viewQ.add(x)); }); }
+function watchPosts(){
+  if (DEMO || !st.db || !('IntersectionObserver' in window)) return;
+  if (!viewIO) viewIO = new IntersectionObserver(es => es.forEach(e => {
+    const el = e.target, id = el.dataset.post;
+    if (e.isIntersecting){ el._vt = setTimeout(() => { if (!id || SEENP.has(id) || viewQ.has(id)) return; const p = st.db.posts.find(x => x.id === id); if (!p || p.by === st.db.me) return; viewQ.add(id); clearTimeout(viewT); viewT = setTimeout(trackNow, 2500); }, 800); }
+    else clearTimeout(el._vt);
+  }), { threshold: .6 });
+  document.querySelectorAll('article.pc[data-post]').forEach(el => { if (!el._w){ el._w = 1; viewIO.observe(el); } });
+}
+async function loadAudit(force){
+  if (DEMO || !st.db || !isAdmin() || !st.token) return;
+  if (!force && AUD && Date.now() - audAt < 60000) return;
+  try { AUD = await api('audit'); audAt = Date.now(); document.querySelectorAll('[data-eye]').forEach(el => { el.textContent = eyeN(el.dataset.eye); }); } catch(e){}
+}
+function seenSheet(id){
+  const p = st.db.posts.find(x => x.id === id); if (!p) return;
+  const draw = () => { const v = (AUD && AUD.views[id]) || {}, mem = st.db.members.filter(m => !m.passed && m.id !== p.by), ago = t => { const w = postWhen(t); return w === 'Just now' ? 'just now' : /^\d+[mh]$/.test(w) ? w + ' ago' : w; };
+    const seen = mem.filter(m => v[m.id]).sort((a, b) => v[b.id] - v[a.id]), not = mem.filter(m => !v[m.id]);
+    const row = (m, t) => `<div class="row lrow" style="padding:9px 0">${av(m, 40)}<span class="grow" style="margin-left:12px"><b>${esc(m.name)}</b><br><span class="small muted">${t}</span></span></div>`;
+    return `<div class="sh"><h2>Seen by</h2><button class="x" onclick="closeSheet()">×</button></div>${AUD ? `<p class="small muted" style="margin:0 4px 8px">${seen.length} of ${mem.length} people have seen this post. Views are counted from this update onward.</p>${seen.length ? `<div class="card">${seen.map(m => row(m, 'Seen ' + ago(v[m.id]))).join('')}</div>` : ''}${not.length ? `<div class="pf-k" style="margin:14px 4px 6px">Not yet</div><div class="card">${not.map(m => row(m, AUD.seen[m.id] ? 'Last opened ' + lastActive(m.id) : 'Hasn\'t opened the app since this update')).join('')}</div>` : ''}` : '<div class="empty">Loading…</div>'}`; };
+  const back = subSheet(id); openSheet(draw, true); back(); loadAudit(true).then(() => { if (sheetFn) paintSheet(); });
+}
+function lastActive(id){ if (!AUD) return '…'; const t = AUD.seen[id]; if (!t) return 'Not since this update'; const w = postWhen(t); return w === 'Just now' ? 'just now' : /^\d+[mh]$/.test(w) ? w + ' ago' : w; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (st.db && !DEMO && Date.now() - lastTrack > 180000) trackNow(); loadAudit(); });
+setInterval(() => { if (!document.hidden && st.db && !DEMO && Date.now() - lastTrack > 300000) trackNow(); }, 60000);
 let pendingPhotos = [], pendingVideo = null;
 const MAX_PICS = 5;
 const NP_EMO = ['😊','❤️','😂','🎉','🙏','😍','👏','🥳'];
@@ -3073,6 +3105,7 @@ function profileSheet(id){
     const nb = m.birth && !m.passed ? Math.round((nextOcc(m.birth) - pDate(today())) / 864e5) : null;
     const bday = m.birth ? pDate(m.birth).getDate() + ' ' + MON[pDate(m.birth).getMonth()] + (nb != null ? ` <i>${nb === 0 ? 'today' : nb === 1 ? 'tomorrow' : 'in ' + nb + ' days'}</i>` : '') : '';
     const list = [
+      isAdmin() && !m.passed && !DEMO && id !== st.db.me ? line('Last opened the app', lastActive(id)) : '',
       line('Age', a != null ? a + (m.passed ? '' : ' years') : ''),
       line('Birthday', bday),
       line('Lives in', esc([m.city, cname(m.country)].filter(Boolean).join(', ')) + (m.country ? ' ' + flag(m.country) : '')),
