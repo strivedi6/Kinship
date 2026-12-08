@@ -133,7 +133,7 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .fp-r{display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;padding:3px;box-sizing:border-box;background:var(--sep);transition:background .2s,transform .2s}.fp-r .av{box-shadow:0 0 0 3px var(--page)}.fp.on .fp-r{background:linear-gradient(135deg,#0A84FF,#BF5AF2,#FF9F0A);transform:scale(1.04)}
 .fp-all{font-weight:800;font-size:15px;color:var(--ink);background:var(--card)}.fp.on .fp-all{color:#fff}
 .feedbar{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}.seg2{display:flex;background:var(--card);border-radius:12px;padding:3px}.seg2 button{width:38px;height:30px;border-radius:9px;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center}.seg2 button.on{background:var(--sep);color:var(--ink)}
-.ftgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:14px}.ft{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--card);padding:0;display:block}.ft>img{width:100%;height:100%;object-fit:cover;display:block}
+.ftgrid.un{gap:10px;margin-bottom:6px}.ftgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:14px}.ft{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--card);padding:0;display:block}.ft>img{width:100%;height:100%;object-fit:cover;display:block}
 .ft-t{position:absolute;inset:0;padding:12px;display:flex;align-items:center;color:#fff;font-size:13px;line-height:1.25;font-weight:600;text-align:left}.ft-t span{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
 .ft-b{position:absolute;top:8px;right:8px;width:22px;height:22px;flex:none;border-radius:50%;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}.ft-b svg{width:12px;height:12px;display:block}.ft-a{position:absolute;left:6px;bottom:6px}.ft-a .av{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 #sheet .pc{background:none;box-shadow:none;border-radius:0;padding:0;margin:0}
@@ -1738,11 +1738,13 @@ function vHome(){
   const kids = kidsList(), ws = weekStart();
   const board = kids.map(k => [k, pointsOf(k.id, ws)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const latest = [...st.db.posts].sort((a, b) => b.ts - a.ts).slice(0, 3);
+  const unseen = unseenHome();
   const needs = !m.country || !m.birth || (!m.fatherId && !m.motherId && !spouseOf(m));
   return topBar(st.db.settings.appName || CONFIG.APP_NAME, greet + ', ' + first(m), true) + todayTiles() +
   `<div class="hero"><h2>${ms.length} of us, ${zs.length || 1} ${zs.length === 1 ? 'country' : 'countries'}, one family</h2><p>${kids.length} kids growing up together.</p></div>` +
   (needs ? `<div class="card row"><div class="grow"><div class="b">Finish your profile</div><div class="small muted">Add your country, birthday and parents so you appear in the family tree.</div></div><button class="btn sm" onclick="memberForm('${m.id}')">Complete</button></div>` : '') +
   (zs.length ? `<div class="sec"><h2>Right now</h2></div><div class="clocks">${zs.map(z => `<div class="clock sky-${skyOf(z.tz)}">${skyLayer(z, z.country)}<div class="small b">${flag(z.country)} ${esc(cname(z.country))}</div><div class="t">${timeIn(z.tz)}</div><div class="small muted">${dayIn(z.tz)} · ${z.n} ${z.n === 1 ? 'person' : 'people'}</div>${wxTag(z)}</div>`).join('')}</div>` : '') +
+  (unseen.length ? `<div class="sec"><h2>New for you</h2><a onclick="go('feed')">View all</a></div><div class="ftgrid un">${unseen.map(feedTile).join('')}</div>` : '') +
   `<div class="duo"><div class="col"><div class="sec"><h2>Coming up</h2><a onclick="go('cal')">All dates</a></div><div class="card">${up.length ? up.map(evRow).join('') : '<div class="empty">Nothing coming up. Birthdays, flights and celebrations will show here.</div>'}</div></div>` +
   hdHome() +
   (board.length ? `<div class="col"><div class="sec"><h2>Stars this week</h2><a onclick="go('kids')">Kids</a></div><div class="card">${board.map(([k, p], i) => `<div class="row" style="padding:6px 0" onclick="profileSheet('${k.id}')"><span class="rank r${i + 1}">${i + 1}</span>${av(k, 36)}<div class="grow b">${esc(first(k))} <span class="muted small">${flag(k.country)}</span></div><span class="chip clay">⭐ ${p}</span></div>`).join('')}</div></div>` : '') +
@@ -1965,6 +1967,18 @@ const FEED_TONES = ['#5B7CFA,#8B5CF6', '#F59E0B,#EF4444', '#10B981,#0EA5E9', '#E
 const isDesk = () => matchMedia('(min-width:900px)').matches;
 const feedView = () => isDesk() ? 'list' : (LS.get('feedView') || 'grid');   // desktop keeps the original post cards; tiles are for phones
 { let wasDesk = null; addEventListener('resize', () => { const d = isDesk(); if (wasDesk !== null && d !== wasDesk && st.tab === 'feed' && !sheetFn) render(); wasDesk = d; }); wasDesk = isDesk(); }
+
+/* Home: posts this person has not seen yet, in a random order that is picked once each time the app is opened. */
+let unseenOrder = null;
+function unseenHome(){
+  if (!st.db) return [];
+  const me = st.db.me, pool = st.db.posts.filter(p => p.by !== me && !SEENP.has(p.id) && M(p.by));
+  if (!unseenOrder){ unseenOrder = pool.map(p => p.id); for (let i = unseenOrder.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [unseenOrder[i], unseenOrder[j]] = [unseenOrder[j], unseenOrder[i]]; } }
+  const have = new Set(unseenOrder), fresh = pool.filter(p => !have.has(p.id)).map(p => p.id);
+  if (fresh.length) unseenOrder = fresh.concat(unseenOrder);
+  const byId = new Map(pool.map(p => [p.id, p]));
+  return unseenOrder.map(id => byId.get(id)).filter(Boolean).slice(0, 6);
+}
 function feedTile(p){
   const pics = photosOf(p), vd = videoOf(p), first = vd ? vd.poster : pics[0], tone = FEED_TONES[[...String(p.by)].reduce((a, c) => a + c.charCodeAt(0), 0) % FEED_TONES.length], a = M(p.by) || {};
   const body = first ? `<img data-photo="${esc(first)}"${vd ? ` data-vp="${esc(vd.id)}"` : ''} alt="" draggable="false">` : `<div class="ft-t" style="background:linear-gradient(145deg,${tone.split(',')[0]},${tone.split(',')[1]})"><span>${esc(String(p.text || '').slice(0, 140))}</span></div>`;
@@ -2026,7 +2040,7 @@ const ICO_EYE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" str
 let AUD = null, audAt = 0, viewQ = new Set(), viewT = null, viewIO = null, lastTrack = 0;
 const SEENP = new Set((() => { try { return LS.get('seenp') || []; } catch(e){ return []; } })());
 const eyeN = id => { const v = AUD && AUD.views[id]; return v ? Object.keys(v).length : (AUD ? 0 : ''); };
-function trackNow(){ if (DEMO || !st.token || !st.db) return; const views = [...viewQ].slice(0, 40); views.forEach(x => viewQ.delete(x)); lastTrack = Date.now(); api('track', { views }).then(() => { views.forEach(x => SEENP.add(x)); try { LS.set('seenp', [...SEENP].slice(-400)); } catch(e){} }).catch(() => { views.forEach(x => viewQ.add(x)); }); }
+function trackNow(){ if (DEMO || !st.token || !st.db) return; const views = [...viewQ].slice(0, 40); views.forEach(x => viewQ.delete(x)); lastTrack = Date.now(); api('track', { views, sync: 1 }).then(r => { views.forEach(x => SEENP.add(x)); ((r && r.seen) || []).forEach(x => SEENP.add(x)); try { LS.set('seenp', [...SEENP].slice(-600)); } catch(e){} }).catch(() => { views.forEach(x => viewQ.add(x)); }); }
 function watchPosts(){
   if (DEMO || !st.db || !('IntersectionObserver' in window)) return;
   if (!viewIO) viewIO = new IntersectionObserver(es => es.forEach(e => {

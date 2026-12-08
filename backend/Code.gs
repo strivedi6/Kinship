@@ -246,8 +246,9 @@ function track(me, q) {
       const keys = Object.keys(pv); if (keys.length > 300) keys.sort(function (a, b) { return pv[a] - pv[b]; }).slice(0, keys.length - 300).forEach(function (k) { delete pv[k]; });
       setSetting('pv:' + me.id, JSON.stringify(pv));
     }
+    return { seen: Object.keys(pv) };
   }
-  return {};
+  return q.sync ? { seen: Object.keys(jget('pv:' + me.id, {})) } : {};
 }
 function audit(me) {
   if (me.role !== 'admin') throw new Error('Only an admin can see this');
