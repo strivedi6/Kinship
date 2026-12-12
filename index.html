@@ -2058,9 +2058,9 @@ async function loadAudit(force){
 function seenSheet(id){
   const p = st.db.posts.find(x => x.id === id); if (!p) return;
   const draw = () => { const v = (AUD && AUD.views[id]) || {}, mem = st.db.members.filter(m => !m.passed && m.id !== p.by), ago = t => { const w = postWhen(t); return w === 'Just now' ? 'just now' : /^\d+[mh]$/.test(w) ? w + ' ago' : w; };
-    const seen = mem.filter(m => v[m.id]).sort((a, b) => v[b.id] - v[a.id]), not = mem.filter(m => !v[m.id]);
+    const seen = mem.filter(m => v[m.id]).sort((a, b) => v[b.id] - v[a.id]);
     const row = (m, t) => `<div class="row lrow" style="padding:9px 0">${av(m, 40)}<span class="grow" style="margin-left:12px"><b>${esc(m.name)}</b><br><span class="small muted">${t}</span></span></div>`;
-    return `<div class="sh"><h2>Seen by</h2><button class="x" onclick="closeSheet()">×</button></div>${AUD ? `<p class="small muted" style="margin:0 4px 8px">${seen.length} of ${mem.length} people have seen this post. Views are counted from this update onward.</p>${seen.length ? `<div class="card">${seen.map(m => row(m, 'Seen ' + ago(v[m.id]))).join('')}</div>` : ''}${not.length ? `<div class="pf-k" style="margin:14px 4px 6px">Not yet</div><div class="card">${not.map(m => row(m, AUD.seen[m.id] ? 'Last opened ' + lastActive(m.id) : 'Hasn\'t opened the app since this update')).join('')}</div>` : ''}` : '<div class="empty">Loading…</div>'}`; };
+    return `<div class="sh"><h2>Seen by</h2><button class="x" onclick="closeSheet()">×</button></div>${AUD ? `${seen.length ? `<p class="small muted" style="margin:0 4px 8px">${seen.length === 1 ? '1 person has' : seen.length + ' people have'} seen this post.</p><div class="card">${seen.map(m => row(m, 'Seen ' + ago(v[m.id]))).join('')}</div>` : '<div class="empty">No one has seen this post yet.</div>'}` : '<div class="empty">Loading…</div>'}`; };
   const back = subSheet(id); openSheet(draw, true); back(); loadAudit(true).then(() => { if (sheetFn) paintSheet(); });
 }
 function lastActive(id){ if (!AUD) return '…'; const t = AUD.seen[id]; if (!t) return 'Not since this update'; const w = postWhen(t); return w === 'Just now' ? 'just now' : /^\d+[mh]$/.test(w) ? w + ' ago' : w; }
