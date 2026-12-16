@@ -13,6 +13,7 @@ const MEDIA_FOLDER_ID = '1Nr_Q34Kr27e9RV5KPkL0VA6Ye0Ty8UnG';
 const SCHEMA = {
   Members: ['id','name','nick','gender','role','birth','passed','country','city','tz','fatherId','motherId','spouseId','anniv','avatar','about','favFood','favColor','hobby','askMe','by','ts','folder','pinHash','salt','fails','lockUntil','pinLen','viewOnly','photo','religion','avVideo'],
   Posts: ['id','by','text','photo','ts','tags','video','edited'],
+  Docs: ['id','owner','files','meta','ts'],
   Comments: ['id','postId','by','text','ts','tags','edited'],
   Reactions: ['id','postId','by','emoji','ts','cid'],
   Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo','toCountry'],
@@ -28,7 +29,7 @@ const SCHEMA = {
 };
 const SECRET = ['folder','pinHash','salt','fails','lockUntil','pinLen'];
 const DATA_TABLES = ['Members','Posts','Comments','Reactions','Events','Habits','Logs','Rewards','Redemptions','Answers','Wishes','Messages'];
-const WRITES = ['join','login','put','del','upload','uploadVideo','settings','setPin','signout','link','cleanup','rsvp','react','track'];
+const WRITES = ['join','login','put','del','upload','uploadVideo','settings','setPin','signout','link','cleanup','rsvp','react','track','vaultKey','vaultWrap','vaultFile','vaultDoc','vaultDel'];
 
 /* ---------------- one-time setup ---------------- */
 function setup() {
@@ -82,7 +83,7 @@ function route(q) {
     case 'msgs': return msgsPoll(q);
   }
   const me = auth(q.token);
-  if (me.viewOnly === '1' && ['link', 'put', 'del', 'upload', 'setPin', 'settings', 'sigsend', 'rsvp', 'react'].indexOf(q.action) >= 0) throw new Error('This account is view only');
+  if (me.viewOnly === '1' && ['link', 'put', 'del', 'upload', 'setPin', 'settings', 'sigsend', 'rsvp', 'react', 'vaultKey', 'vaultWrap', 'vaultFile', 'vaultDoc', 'vaultDel'].indexOf(q.action) >= 0) throw new Error('This account is view only');
   switch (q.action) {
     case 'sync':
       if (me.role === 'admin' && /^https:\/\//.test(String(q.appUrl || '')) && setting('appUrl') !== q.appUrl) setSetting('appUrl', q.appUrl);
@@ -100,6 +101,13 @@ function route(q) {
     case 'settings': return saveSettings(me, q);
     case 'read': return saveReads(me, q.map);
     case 'track': return track(me, q);
+    case 'vaultState': return vaultState(me, q);
+    case 'vaultKey': return vaultKey(me, q);
+    case 'vaultWrap': return vaultWrap(me, q);
+    case 'vaultFile': return vaultFile(me, q);
+    case 'vaultBlob': return vaultBlob(me, q);
+    case 'vaultDoc': return vaultDoc(me, q);
+    case 'vaultDel': return vaultDel(me, q);
     case 'audit': return audit(me);
     case 'rsvp': return rsvp(me, q);
     case 'react': return reactMsg(me, q);
@@ -137,7 +145,7 @@ function roleFor(birth, fallback) { return /^\d{4}-\d{2}-\d{2}$/.test(String(bir
 function safe(v, max) { let s = str(v).slice(0, max || 3000); if (/^[=+\-@]/.test(s)) s = "'" + s; return s; }
 function writeRow(name, obj, rowNum) {
   const s = sh(name), head = SCHEMA[name];
-  const vals = head.map(function (h) { return safe(obj[h], h === 'avatar' ? 48000 : 3000); });
+  const vals = head.map(function (h) { return safe(obj[h], (h === 'avatar' || (name === 'Settings' && h === 'value')) ? 48000 : 3000); });
   const r = rowNum || s.getLastRow() + 1;
   s.getRange(r, 1, 1, head.length).setNumberFormat('@').setValues([vals]);
   delete MEMO[name];
@@ -258,6 +266,59 @@ function audit(me) {
     const pv = jget('pv:' + m.id, {}); Object.keys(pv).forEach(function (pid) { (out.views[pid] = out.views[pid] || {})[m.id] = pv[pid]; });
   });
   return out;
+}
+
+/* ---------------- document vault ----------------
+   Passports, IDs, visas and certificates are encrypted in the person's own app before they are sent. This server only ever stores ciphertext
+   (a Drive file per attachment, one sheet row per document with its details also encrypted) and the keys, which are themselves locked:
+   - every person has an RSA key pair; the private half is encrypted with their own vault passphrase (never sent anywhere);
+   - every vault has a random AES key, stored once per authorised person, encrypted for that person's public key.
+   Authorised = the owner, and for someone under 18 also their parents. At 18 the parents are removed. */
+function vAge(m) { const p = String(m.birth || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (!p) return null; const n = new Date(); let a = n.getFullYear() - Number(p[1]); if (n < new Date(n.getFullYear(), Number(p[2]) - 1, Number(p[3]))) a--; return a; }
+function vOwner(me, id) {
+  const o = findBy('Members', String(id || '')); if (!o || o.passed === '1') throw new Error('Person not found');
+  const a = vAge(o), minor = a !== null && a < 18, auth = [o.id].concat(minor ? [o.fatherId, o.motherId].filter(Boolean) : []);
+  if (auth.indexOf(me.id) < 0) throw new Error('You cannot open these documents');
+  return { m: o, minor: minor, auth: auth };
+}
+function vaultState(me, q) {
+  const v = vOwner(me, q.owner), pubs = {}; let wraps = jget('vw:' + v.m.id, {});
+  v.auth.forEach(function (id) { const k = jget('vk:' + id, null); if (k && k.pub) pubs[id] = k.pub; });
+  const docs = readAll('Docs').filter(function (d) { return d.owner === v.m.id; }).map(function (d) { return { id: d.id, files: d.files, meta: d.meta, ts: d.ts }; });
+  if (!v.minor) { const mine = {}; if (wraps[me.id]) mine[me.id] = wraps[me.id]; if (Object.keys(wraps).length > Object.keys(mine).length) { setSetting('vw:' + v.m.id, JSON.stringify(mine)); wraps = mine; } }   // turned 18: parents' copies of the key are removed
+  return { me: jget('vk:' + me.id, null), minor: v.minor, auth: v.auth, pubs: pubs, wraps: wraps, docs: docs };
+}
+function vaultKey(me, q) {
+  const b = q.bundle || {}; if (!b.pub || !b.priv || !b.salt) throw new Error('Bad key');
+  const j = JSON.stringify({ pub: String(b.pub), priv: String(b.priv), salt: String(b.salt), it: Number(b.it) || 250000 });
+  if (j.length > 8000) throw new Error('Bad key');
+  setSetting('vk:' + me.id, j); return {};
+}
+function vaultWrap(me, q) {
+  const v = vOwner(me, q.owner), cur = jget('vw:' + v.m.id, {}), add = q.wraps || {}, next = q.replace && me.id === v.m.id ? {} : cur;
+  Object.keys(add).forEach(function (id) { if (v.auth.indexOf(id) >= 0 && typeof add[id] === 'string' && add[id].length < 800) next[id] = add[id]; });
+  setSetting('vw:' + v.m.id, JSON.stringify(next)); return { wraps: next };
+}
+function vaultFile(me, q) {
+  const v = vOwner(me, q.owner), d = String(q.data || '');
+  if (!d || d.length > 9000000) throw new Error('That file is too large (limit about 6 MB)');
+  const blob = Utilities.newBlob(Utilities.base64Decode(d), 'application/octet-stream', 'v_' + v.m.id + '_' + newId() + '.bin');
+  return { id: memberFolder(v.m).createFile(blob).getId() };
+}
+function vaultBlob(me, q) {
+  const v = vOwner(me, q.owner), id = String(q.id || '');
+  if (!readAll('Docs').some(function (d) { return d.owner === v.m.id && String(d.files).split(',').indexOf(id) >= 0; })) throw new Error('Not found');
+  return { data: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) };
+}
+function vaultDoc(me, q) {
+  const v = vOwner(me, q.owner), files = (Array.isArray(q.files) ? q.files : []).slice(0, 6).filter(function (f) { return /^[\w-]{10,60}$/.test(String(f)); });
+  const meta = String(q.meta || ''); if (!meta || meta.length > 2900) throw new Error('Those details are too long');
+  files.forEach(function (f) { let ok = false; try { ok = DriveApp.getFileById(f).getName().indexOf('v_' + v.m.id + '_') === 0; } catch (e) {} if (!ok) throw new Error('A file is missing, try again'); });
+  const id = 'd' + newId(); writeRow('Docs', { id: id, owner: v.m.id, files: files.join(','), meta: meta, ts: now() }, 0); return { id: id };
+}
+function vaultDel(me, q) {
+  const v = vOwner(me, q.owner), d = findBy('Docs', String(q.id || '')); if (!d || d.owner !== v.m.id) throw new Error('Not found');
+  trashPhotos(String(d.files || '').split(',')); delRow('Docs', d.id); return {};
 }
 function jget(k, def) { try { const v = JSON.parse(setting(k) || 'null'); return v || def; } catch (e) { return def; } }
 function bumpRc() { try { CacheService.getScriptCache().put('rcv', String(Date.now()), 21600); } catch (e) {} }
@@ -529,7 +590,8 @@ function dropMemberData(m) {
     if (String(e.with).indexOf(m.id) < 0 && String(e.invited).indexOf(m.id) < 0) return;
     e.with = f(e.with); e.invited = f(e.invited); cleanEvent(e, e); writeRow('Events', e, e._row);
   });
-  purgeRows('Settings', function (s) { return s.key === 'read:' + m.id; });
+  purgeRows('Settings', function (s) { return s.key === 'read:' + m.id || s.key === 'vk:' + m.id || s.key === 'vw:' + m.id || s.key === 'seen:' + m.id || s.key === 'pv:' + m.id; });
+  purgeRows('Docs', function (d) { return d.owner === m.id; });
   if (m.photo) trashPhotos([m.photo]);
   if (m.avVideo) trashPhotos([m.avVideo]);
   if (m.folder) { try { DriveApp.getFolderById(m.folder).setTrashed(true); } catch (e) {} }
@@ -540,17 +602,19 @@ function runCleanup() {
   readAll('Members').forEach(function (m) { members[m.id] = 1; if (m.photo) keep[m.photo] = 1; if (m.avVideo) keep[m.avVideo] = 1; if (m.folder) folders[m.folder] = 1; });
   if (!Object.keys(members).length) throw new Error('No people found, nothing was removed');
   readAll('Messages').forEach(function (m) { if (m.photo) keep[m.photo] = 1; });
+  readAll('Docs').forEach(function (d) { String(d.files || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); });
   readAll('Posts').forEach(function (p) { posts[p.id] = 1; String(p.photo || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); String(p.video || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); });
   out.comments = purgeRows('Comments', function (c) { return !posts[c.postId] || !members[c.by]; });
   out.reactions = purgeRows('Reactions', function (x) { return !posts[x.postId] || !members[x.by]; });
   out.posts = purgeRows('Posts', function (p) { return !members[p.by]; });
+  out.docs = purgeRows('Docs', function (d) { return !members[d.owner]; });
   out.logs = purgeRows('Logs', function (l) { return !members[l.memberId]; });
   out.redemptions = purgeRows('Redemptions', function (x) { return !members[x.memberId]; });
   out.answers = purgeRows('Answers', function (a) { return !members[a.memberId]; });
   out.wishes = purgeRows('Wishes', function (w) { return !members[w.memberId]; });
   out.messages = purgeRows('Messages', function (x) { return !members[x.by] || (x.to !== 'all' && !members[x.to]); });
   out.sessions = purgeRows('Sessions', function (s) { return !members[s.memberId]; });
-  out.settings = purgeRows('Settings', function (s) { return /^(read|seen|pv):/.test(s.key) && !members[s.key.slice(s.key.indexOf(':') + 1)]; });
+  out.settings = purgeRows('Settings', function (s) { return /^(read|seen|pv|vk|vw):/.test(s.key) && !members[s.key.slice(s.key.indexOf(':') + 1)]; });
   out.photos = 0; out.folders = 0;
   try {
     const root = DriveApp.getFolderById(setting('photoFolder') || MEDIA_FOLDER_ID), cutoff = Date.now() - 6 * 3600 * 1000, it = root.getFolders();

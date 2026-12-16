@@ -291,6 +291,19 @@ form .btn.block{margin-top:16px}
 .ep-row>*{flex:1 1 0;width:0;min-width:0;max-width:none;margin:0;padding:0;box-sizing:border-box;height:50px;border-radius:26px;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center}
 .ep-del{background:var(--red,#ff3b30);color:#fff;border:0}
 .ep-del:active{opacity:.75}
+
+.vault-form input,.vault-form textarea{width:100%;margin:0 0 10px;box-sizing:border-box}
+.vault-form textarea{min-height:70px}
+.vault-err{color:var(--red,#ff3b30);font-size:14px;margin:0 4px 10px}
+.vc{margin-bottom:12px}
+.vcat{margin-top:14px}.vcat-h{display:flex;align-items:center;justify-content:space-between;margin:0 4px 6px}.vcat-h button{color:var(--accent);font-weight:600;font-size:15px}
+.vlock{display:block;margin:0 0 4px auto;color:var(--accent);font-weight:600;font-size:14px}
+.vexp{font-size:12px;color:var(--muted,#8e8e93);white-space:nowrap}.vexp.warn{color:#ff9f0a}.vexp.bad{color:#ff453a;font-weight:600}
+.vfiles{margin-bottom:12px}.vf{display:flex;align-items:center;gap:10px;background:var(--fill3);border-radius:14px;padding:10px 12px;margin-bottom:8px}.vf b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.vf small{color:var(--muted,#8e8e93)}.vf button{font-size:20px;color:var(--muted,#8e8e93)}
+.vadd{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--accent);color:var(--accent);border-radius:14px;padding:14px;font-weight:600;cursor:pointer}
+#vlb{position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column}
+#vlb .vlb-bar{display:flex;align-items:center;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;color:#fff}#vlb .vlb-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vlb .vlb-bar a,#vlb .vlb-bar button{color:#4da3ff;font-weight:600;font-size:16px}
+#vlb img{flex:1;min-height:0;object-fit:contain;width:100%}#vlb iframe{flex:1;border:0;background:#fff;width:100%}
 #sheetWrap.on{animation:fadeIn .25s ease}
 #sheetWrap.on #sheet{animation:sheetRise .75s cubic-bezier(.25,.75,.3,1)}#sheetWrap.on{animation:fadeIn .4s ease}
 @keyframes fadeIn{from{opacity:0}}
@@ -3138,10 +3151,156 @@ function profileSheet(id){
         ${list ? `<div class="pf-list">${list}</div>` : ''}
         ${m.about ? `<div class="pf-about">${esc(m.about)}</div>` : ''}
         ${people.length ? `<div class="pf-k" style="margin:16px 4px 8px">Family</div><div class="pf-fam">${people.map(([x, l]) => `<button class="pf-p" onclick="profileSheet('${x.id}')">${av(x, 48)}<b>${esc(first(x))}</b><span>${l}</span></button>`).join('')}</div>` : ''}
+        ${canVault(m) ? `<button class="pf-glass" onclick="vaultSheet('${id}')">🔒 ${id === st.db.me ? 'My documents' : esc(first(m)) + '’s documents'}</button>` : ''}
         ${canEdit(m) ? `<button class="pf-glass" onclick="relativeSheet('${id}')">Add a relative${id === st.db.me ? '' : ' for ' + esc(first(m))}</button>` : ''}
         ${!m.passed && id !== st.db.me && !ro() ? `<button class="pf-glass" onclick="closeSheet();openThread('${id}')">Message ${esc(first(m))}</button>` : ''}
         ${isAdmin() && id !== st.db.me ? `<div class="chips" style="margin-top:12px;justify-content:center"><button class="chip" onclick="save('Members',{id:'${id}',role:'${m.role === 'admin' ? 'adult' : 'admin'}'}).catch(()=>{})">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button><button class="chip clay" onclick="if(confirm('Remove ${esc(first(m).replace(/[^\p{L}\p{N} ]/gu, ''))} from the family app?')){closeSheet();removeRow('Members','${id}')}">Remove person</button></div>` : ''}
       </div></div>`; }, true);
+}
+
+/* ---- document vault: passports, IDs, visas, certificates. Encrypted in this app before anything is sent; the server only holds ciphertext. ---- */
+const VCATS = [['passport', 'Passport', '🛂'], ['id', 'ID card', '🪪'], ['visa', 'Visa & residency', '🛫'], ['edu', 'Education', '🎓'], ['dl', 'Driving licence', '🚗'], ['med', 'Medical & insurance', '🩺'], ['other', 'Other', '📄']];
+const VT = { priv: null, raw: {}, key: {}, t: null, hid: 0 };
+let VS = { owner: null, status: 'load', view: 'list', data: null, docs: [], draft: null, cur: null, err: '', busy: '' };
+const vb64 = u => { const a = new Uint8Array(u); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const vun = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const vDate = s => { const d = pDate(s); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); };
+const vTE = new TextEncoder(), vTD = new TextDecoder();
+async function vKdf(pass, salt, it){ const km = await crypto.subtle.importKey('raw', vTE.encode(pass), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+async function vEnc(key, bytes){ const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)), o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return o; }
+async function vDec(key, a){ return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.slice(0, 12) }, key, a.slice(12))); }
+const vAes = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+async function vWrapFor(pub, raw){ const k = await crypto.subtle.importKey('spki', vun(pub), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']); return vb64(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, k, raw)); }
+async function vUnwrap(w){ return new Uint8Array(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, VT.priv, vun(w))); }
+async function vSetup(pass){
+  const kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+  const spki = await crypto.subtle.exportKey('spki', kp.publicKey), p8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey)), salt = crypto.getRandomValues(new Uint8Array(16)), it = 250000;
+  const enc = await vEnc(await vKdf(pass, salt, it), p8), bundle = { pub: vb64(spki), priv: vb64(enc), salt: vb64(salt), it };
+  await api('vaultKey', { bundle }); VS.data.me = bundle;
+  VT.priv = await crypto.subtle.importKey('pkcs8', p8, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+}
+async function vUnlock(pass){
+  const b = VS.data.me, key = await vKdf(pass, vun(b.salt), b.it || 250000);
+  let p8; try { p8 = await vDec(key, vun(b.priv)); } catch(e){ throw new Error('That passphrase is not right'); }
+  VT.priv = await crypto.subtle.importKey('pkcs8', p8, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+}
+function vLock(){ VT.priv = null; VT.raw = {}; VT.key = {}; VS.docs = []; VS.draft = null; VS.cur = null; if (VS.status === 'ready') VS.status = 'locked'; VS.view = 'list'; const l = $('#vlb'); if (l) l.remove(); if (VS.owner && $('#sheet') && /vault-sh/.test($('#sheet').innerHTML)) paintSheet(); }
+function vTouch(){ clearTimeout(VT.t); VT.t = setTimeout(vLock, 5 * 60000); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) VT.hid = Date.now(); else if (VT.hid && Date.now() - VT.hid > 120000 && VT.priv) vLock(); });
+const canVault = m => !!m && !m.passed && !DEMO && st.db && (m.id === st.db.me || (age(m) != null && age(m) < 18 && (m.fatherId === st.db.me || m.motherId === st.db.me)));
+function vaultSheet(ownerId){
+  VS = { owner: ownerId, status: 'load', view: 'list', data: null, docs: [], draft: null, cur: null, err: '', busy: '' };
+  openSheet(vaultHtml, true);
+  api('vaultState', { owner: ownerId }).then(d => { VS.data = d; return vResolve(); }).catch(e => { VS.status = 'err'; VS.err = e.message || 'Could not open'; }).then(() => { if (VS.owner === ownerId) paintSheet(); });
+}
+async function vResolve(){ if (!VS.data.me) VS.status = 'setup'; else if (!VT.priv) VS.status = 'locked'; else await vOpen(); }
+async function vOpen(){
+  const d = VS.data, me = st.db.me, o = VS.owner; let raw; if (d.me && d.me.pub) d.pubs[me] = d.me.pub;
+  if (d.wraps[me]) raw = await vUnwrap(d.wraps[me]);
+  else if (!Object.keys(d.wraps).length){ raw = crypto.getRandomValues(new Uint8Array(32)); const w = {}; for (const id of d.auth) if (d.pubs[id]) w[id] = await vWrapFor(d.pubs[id], raw); if (!w[me]) throw new Error('Could not set up the keys'); await api('vaultWrap', { owner: o, wraps: w }); d.wraps = w; }
+  else { VS.status = 'wait'; return; }
+  VT.raw[o] = raw; VT.key[o] = await vAes(raw);
+  const miss = d.auth.filter(id => d.pubs[id] && !d.wraps[id]);
+  if (miss.length){ const w = {}; for (const id of miss) w[id] = await vWrapFor(d.pubs[id], raw); try { await api('vaultWrap', { owner: o, wraps: w }); Object.assign(d.wraps, w); } catch(e){} }
+  const out = [];
+  for (const x of d.docs){ try { const m = JSON.parse(vTD.decode(await vDec(VT.key[o], vun(x.meta)))); out.push({ ...m, id: x.id, ts: Number(x.ts) || 0, fileIds: String(x.files || '').split(',').filter(Boolean) }); } catch(e){} }
+  VS.docs = out; VS.status = 'ready'; vTouch();
+}
+async function vaultAuth(ev){
+  ev.preventDefault(); const f = ev.target, pass = f.pw.value, setup = VS.status === 'setup'; VS.err = '';
+  if (setup && pass.length < 8){ VS.err = 'Use at least 8 characters'; paintSheet(); return false; }
+  if (setup && pass !== f.pw2.value){ VS.err = 'The two passphrases do not match'; paintSheet(); return false; }
+  VS.busy = setup ? 'Creating your keys…' : 'Unlocking…'; paintSheet();
+  try { if (setup) await vSetup(pass); else { await vUnlock(pass); VS.data = await api('vaultState', { owner: VS.owner }); } await vOpen(); } catch(e){ VS.err = e.message || 'Could not unlock'; }
+  VS.busy = ''; paintSheet(); return false;
+}
+function vGo(view, x){ vTouch(); if (view === 'add'){ VS.draft = { cat: x || 'passport', files: [] }; } if (view === 'doc') VS.cur = x; if (view === 'list') VS.draft = null; VS.view = view; VS.err = ''; paintSheet(); const sc = $('#sheet'); if (sc) sc.scrollTop = 0; }
+function vSnap(){ const f = $('#vform'); if (!f || !VS.draft) return; VS.draft.title = f.title.value; VS.draft.num = f.num.value; VS.draft.exp = f.exp.value; VS.draft.notes = f.notes.value; }
+function vCat(c){ vSnap(); VS.draft.cat = c; paintSheet(); }
+async function vPick(inp){
+  vSnap(); const fs = [...inp.files]; inp.value = ''; const d = VS.draft; if (!d) return;
+  for (const f of fs){
+    if (d.files.length >= 4){ toast('Up to 4 files per document'); break; }
+    try {
+      if (/^image\//.test(f.type)){ const u = await compress(f, 1800, .82); d.files.push({ n: f.name || 'photo.jpg', t: 'image/jpeg', bytes: new Uint8Array(await (await fetch(u)).arrayBuffer()) }); }
+      else if (f.type === 'application/pdf'){ if (f.size > 5e6){ toast('A PDF can be up to 5 MB'); continue; } d.files.push({ n: f.name || 'document.pdf', t: 'application/pdf', bytes: new Uint8Array(await f.arrayBuffer()) }); }
+      else toast('Add a photo or a PDF');
+    } catch(e){ toast('Could not read that file'); }
+  }
+  paintSheet();
+}
+function vDrop(i){ vSnap(); VS.draft.files.splice(i, 1); paintSheet(); }
+async function vSave(ev){
+  ev.preventDefault(); vSnap(); const d = VS.draft, o = VS.owner, key = VT.key[o]; if (!key){ vLock(); return false; }
+  const title = String(d.title || '').trim(); if (!title){ VS.err = 'Give the document a name'; paintSheet(); return false; }
+  try {
+    const metaFiles = [], ids = [];
+    for (let i = 0; i < d.files.length; i++){ VS.busy = `Encrypting and uploading ${i + 1} of ${d.files.length}…`; paintSheet(); const enc = await vEnc(key, d.files[i].bytes), up = await api('vaultFile', { owner: o, data: vb64(enc) }); ids.push(up.id); metaFiles.push({ n: String(d.files[i].n).slice(0, 40), t: d.files[i].t }); }
+    VS.busy = 'Saving…'; paintSheet();
+    const meta = { cat: d.cat, title: title.slice(0, 80), num: String(d.num || '').trim().slice(0, 40), exp: d.exp || '', notes: String(d.notes || '').trim().slice(0, 300), files: metaFiles };
+    const r = await api('vaultDoc', { owner: o, files: ids, meta: vb64(await vEnc(key, vTE.encode(JSON.stringify(meta)))) });
+    VS.docs.unshift({ ...meta, id: r.id, ts: Date.now(), fileIds: ids }); VS.draft = null; VS.view = 'list'; VS.err = ''; Motion.haptic(); toast('Saved and encrypted');
+  } catch(e){ VS.err = e.message || 'Could not save'; }
+  VS.busy = ''; paintSheet(); return false;
+}
+async function vDel(id){
+  if (!confirm('Delete this document and its files? This cannot be undone.')) return;
+  try { VS.busy = 'Deleting…'; paintSheet(); await api('vaultDel', { owner: VS.owner, id }); VS.docs = VS.docs.filter(x => x.id !== id); VS.view = 'list'; VS.cur = null; } catch(e){ VS.err = e.message || 'Could not delete'; }
+  VS.busy = ''; paintSheet();
+}
+async function vView(id, i){
+  vTouch(); const doc = VS.docs.find(x => x.id === id), f = doc && doc.files[i], fid = doc && doc.fileIds[i], key = VT.key[VS.owner]; if (!f || !key) return;
+  toast('Decrypting…');
+  try {
+    const r = await api('vaultBlob', { owner: VS.owner, id: fid }), bytes = await vDec(key, vun(r.data)), url = URL.createObjectURL(new Blob([bytes], { type: f.t })), isPdf = f.t === 'application/pdf';
+    const old = $('#vlb'); if (old) old.remove();
+    const el = document.createElement('div'); el.id = 'vlb';
+    el.innerHTML = `<div class="vlb-bar"><b>${esc(f.n)}</b><a href="${url}" download="${esc(f.n)}">Save</a><button onclick="vCloseView()">Close</button></div>${isPdf ? `<iframe src="${url}"></iframe>` : `<img src="${url}" alt="">`}`;
+    el.dataset.url = url; document.body.appendChild(el);
+  } catch(e){ toast('Could not open that file'); }
+}
+function vCloseView(){ const el = $('#vlb'); if (!el) return; try { URL.revokeObjectURL(el.dataset.url); } catch(e){} el.remove(); }
+function vaultHtml(){
+  const o = M(VS.owner); if (!o) return '<div class="empty">Not found.</div>';
+  const me = o.id === st.db.me, who = me ? 'your' : esc(first(o)) + '’s', d = VS.data, minor = d && d.minor;
+  const head = t => `<div class="sh vault-sh"><h2>${t}</h2><button class="x" onclick="closeSheet()">×</button></div>`;
+  const note = `<p class="small muted" style="margin:0 4px 12px">🔒 ${me ? 'Encrypted on this phone before it is saved. Nobody else can read these, not even the app admin.' : `Encrypted on this phone before it is saved. You manage ${esc(first(o))}’s documents until they turn 18.`}</p>`;
+  const err = VS.err ? `<div class="vault-err">${esc(VS.err)}</div>` : '';
+  if (VS.status === 'load') return head('Documents') + '<div class="empty">Opening…</div>';
+  if (VS.status === 'err') return head('Documents') + `<div class="empty">${esc(VS.err)}</div>`;
+  if (VS.status === 'setup' || VS.status === 'locked'){
+    const setup = VS.status === 'setup';
+    return head('Documents') + note + `<form class="vault-form" onsubmit="return vaultAuth(event)"><div class="b" style="margin:4px 4px 8px">${setup ? 'Create your documents passphrase' : 'Enter your documents passphrase'}</div>${setup ? `<p class="small muted" style="margin:0 4px 10px">This passphrase locks ${me ? 'your documents' : 'your own documents and your children’s'}. It is not your app PIN and is never sent anywhere, so it cannot be reset. If you forget it, ${me ? 'the documents you saved cannot be recovered' : 'your own documents cannot be recovered, and you would need another parent to share access'}.</p>` : ''}<input type="password" name="pw" required minlength="${setup ? 8 : 1}" placeholder="Passphrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${setup ? '<input type="password" name="pw2" required placeholder="Type it again" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' : ''}${err}<button class="btn block" ${VS.busy ? 'disabled' : ''}>${VS.busy || (setup ? 'Create and open' : 'Unlock')}</button></form>`;
+  }
+  if (VS.status === 'wait'){
+    const others = (d.auth || []).filter(id => id !== st.db.me && (id !== VS.owner || me)).map(id => M(id)).filter(Boolean).map(x => esc(first(x)));
+    return head('Documents') + `<div class="card empty" style="margin-top:8px">${others.join(' or ') || 'A parent'} needs to open ${who} Documents once on their phone to give you access. Then come back here.</div>`;
+  }
+  vTouch();
+  if (VS.view === 'add'){
+    const dr = VS.draft || { cat: 'passport', files: [] };
+    return `<div class="sh ps-h vault-sh"><button class="ps-edit" onclick="vSnap();vGo('list')">Back</button><h2>New document</h2><button class="x" style="margin-left:auto" onclick="closeSheet()">×</button></div>${note}
+    <form id="vform" class="vault-form" onsubmit="return vSave(event)">
+      <div class="chips vc">${VCATS.map(c => `<button type="button" class="chip ${c[0] === dr.cat ? 'on' : ''}" onclick="vCat('${c[0]}')">${c[2]} ${c[1]}</button>`).join('')}</div>
+      <input type="text" name="title" maxlength="80" placeholder="Name, e.g. Passport (India)" value="${esc(dr.title || '')}" required>
+      <input type="text" name="num" maxlength="40" placeholder="Number (optional)" value="${esc(dr.num || '')}" autocomplete="off">
+      <label class="small muted" style="display:block;margin:6px 4px 2px">Expires (optional)</label><input type="date" name="exp" value="${esc(dr.exp || '')}">
+      <textarea name="notes" maxlength="300" placeholder="Notes (optional)">${esc(dr.notes || '')}</textarea>
+      <div class="vfiles">${dr.files.map((f, i) => `<div class="vf"><span>${f.t === 'application/pdf' ? '📄' : '🖼️'}</span><b>${esc(f.n)}</b><small>${Math.max(1, Math.round(f.bytes.length / 1024))} KB</small><button type="button" onclick="vDrop(${i})" aria-label="Remove">×</button></div>`).join('')}
+        ${dr.files.length < 4 ? `<label class="vadd"><input type="file" accept="image/*,application/pdf" multiple hidden onchange="vPick(this)"><span>＋</span> Add photo or PDF</label>` : ''}</div>
+      ${err}<div class="ep-row"><button type="button" class="ep-del" style="background:var(--fill3);color:var(--text)" onclick="vSnap();vGo('list')">Cancel</button><button class="btn ep-save" ${VS.busy ? 'disabled' : ''}>${VS.busy || 'Save'}</button></div></form>`;
+  }
+  if (VS.view === 'doc'){
+    const x = VS.docs.find(z => z.id === VS.cur); if (!x){ VS.view = 'list'; return vaultHtml(); }
+    const cat = VCATS.find(c => c[0] === x.cat) || VCATS[6], line = (k, v) => v ? `<div class="pf-li"><span>${k}</span><b>${esc(v)}</b></div>` : '';
+    return `<div class="sh ps-h vault-sh"><button class="ps-edit" onclick="vGo('list')">Back</button><h2>${cat[2]} ${esc(cat[1])}</h2><button class="x" style="margin-left:auto" onclick="closeSheet()">×</button></div>
+    <div class="b" style="font-size:20px;margin:6px 4px 10px">${esc(x.title)}</div>
+    <div class="pf-list">${line('Number', x.num)}${line('Expires', x.exp ? vDate(x.exp) : '')}${line('Notes', x.notes)}</div>
+    ${x.files.length ? `<div class="pf-k" style="margin:14px 4px 6px">Files</div><div class="card">${x.files.map((f, i) => `<div class="row" style="padding:10px 0" onclick="vView('${x.id}',${i})"><span style="font-size:22px;margin-right:10px">${f.t === 'application/pdf' ? '📄' : '🖼️'}</span><div class="grow b">${esc(f.n)}</div><span class="chip">View</span></div>`).join('')}</div>` : ''}
+    ${err}${ro() ? '' : `<button class="btn block" style="margin-top:14px;background:var(--red,#ff3b30);color:#fff" onclick="vDel('${x.id}')" ${VS.busy ? 'disabled' : ''}>${VS.busy || 'Delete document'}</button>`}`;
+  }
+  const exp = x => { if (!x.exp) return ''; const days = Math.round((pDate(x.exp) - pDate(today())) / 864e5); return days < 0 ? `<span class="vexp bad">Expired</span>` : days <= 90 ? `<span class="vexp warn">Expires in ${days}d</span>` : `<span class="vexp">Expires ${vDate(x.exp)}</span>`; };
+  return head(`${me ? 'My' : esc(first(o)) + '’s'} documents`) + note + `<button class="vlock" onclick="vLock()">Lock now</button>` + VCATS.map(c => { const ds = VS.docs.filter(x => (x.cat || 'other') === c[0]); return `<div class="vcat"><div class="vcat-h"><b>${c[2]} ${c[1]}</b>${ro() ? '' : `<button onclick="vGo('add','${c[0]}')">＋ Add</button>`}</div>${ds.length ? `<div class="card">${ds.map(x => `<div class="row" style="padding:10px 0" onclick="vGo('doc','${x.id}')"><div class="grow"><div class="b">${esc(x.title)}</div><div class="small muted">${x.files.length} file${x.files.length === 1 ? '' : 's'}${x.num ? ' · ' + esc(x.num.length > 4 ? '•••• ' + x.num.slice(-4) : x.num) : ''}</div></div>${exp(x)}</div>`).join('')}</div>` : '<div class="small muted" style="margin:2px 4px 10px">Nothing here yet</div>'}</div>`; }).join('');
 }
 let pendingAvatar = null, pendingCover = null, pendingAvVideo = null, formPreset = null;
 function memberForm(id, preset){
