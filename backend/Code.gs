@@ -13,7 +13,7 @@ const MEDIA_FOLDER_ID = '1Nr_Q34Kr27e9RV5KPkL0VA6Ye0Ty8UnG';
 const SCHEMA = {
   Members: ['id','name','nick','gender','role','birth','passed','country','city','tz','fatherId','motherId','spouseId','anniv','avatar','about','favFood','favColor','hobby','askMe','by','ts','folder','pinHash','salt','fails','lockUntil','pinLen','viewOnly','photo','religion','avVideo'],
   Posts: ['id','by','text','photo','ts','tags','video','edited'],
-  Docs: ['id','owner','files','meta','ts'],
+  Docs: ['id','owner','files','meta','ts','exp'],
   Comments: ['id','postId','by','text','ts','tags','edited'],
   Reactions: ['id','postId','by','emoji','ts','cid'],
   Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo','toCountry'],
@@ -29,7 +29,7 @@ const SCHEMA = {
 };
 const SECRET = ['folder','pinHash','salt','fails','lockUntil','pinLen'];
 const DATA_TABLES = ['Members','Posts','Comments','Reactions','Events','Habits','Logs','Rewards','Redemptions','Answers','Wishes','Messages'];
-const WRITES = ['join','login','put','del','upload','uploadVideo','settings','setPin','signout','link','cleanup','rsvp','react','track','vaultKey','vaultWrap','vaultSetup','vaultPass','vaultReset','vaultFile','vaultDoc','vaultDel'];
+const WRITES = ['join','login','put','del','upload','uploadVideo','settings','setPin','signout','link','cleanup','rsvp','react','track','vaultKey','vaultWrap','vaultSetup','vaultPass','vaultReset','vaultExp','vaultFile','vaultDoc','vaultDel'];
 
 /* ---------------- one-time setup ---------------- */
 function setup() {
@@ -83,7 +83,7 @@ function route(q) {
     case 'msgs': return msgsPoll(q);
   }
   const me = auth(q.token);
-  if (me.viewOnly === '1' && ['link', 'put', 'del', 'upload', 'setPin', 'settings', 'sigsend', 'rsvp', 'react', 'vaultKey', 'vaultWrap', 'vaultSetup', 'vaultPass', 'vaultReset', 'vaultFile', 'vaultDoc', 'vaultDel'].indexOf(q.action) >= 0) throw new Error('This account is view only');
+  if (me.viewOnly === '1' && ['link', 'put', 'del', 'upload', 'setPin', 'settings', 'sigsend', 'rsvp', 'react', 'vaultKey', 'vaultWrap', 'vaultSetup', 'vaultPass', 'vaultReset', 'vaultExp', 'vaultFile', 'vaultDoc', 'vaultDel'].indexOf(q.action) >= 0) throw new Error('This account is view only');
   switch (q.action) {
     case 'sync':
       if (me.role === 'admin' && /^https:\/\//.test(String(q.appUrl || '')) && setting('appUrl') !== q.appUrl) setSetting('appUrl', q.appUrl);
@@ -107,6 +107,7 @@ function route(q) {
     case 'vaultSetup': return vaultSetup(me, q);
     case 'vaultPass': return vaultPass(me, q);
     case 'vaultReset': return vaultReset(me, q);
+    case 'vaultExp': return vaultExp(me, q);
     case 'vaultFile': return vaultFile(me, q);
     case 'vaultBlob': return vaultBlob(me, q);
     case 'vaultDoc': return vaultDoc(me, q);
@@ -288,7 +289,7 @@ function vOwner(me, id) {
 }
 function vaultState(me, q) {
   const v = vOwner(me, q.owner), slot = jget('vp:' + v.m.id, null), wraps = slot ? {} : jget('vw:' + v.m.id, {});
-  const docs = readAll('Docs').filter(function (d) { return d.owner === v.m.id; }).map(function (d) { return { id: d.id, files: d.files, meta: d.meta, ts: d.ts }; });
+  const docs = readAll('Docs').filter(function (d) { return d.owner === v.m.id; }).map(function (d) { return { id: d.id, files: d.files, meta: d.meta, ts: d.ts, exp: d.exp }; });
   return { slot: slot, minor: v.minor, auth: v.auth, docs: docs, legacy: (!slot && Object.keys(wraps).length) ? { me: jget('vk:' + me.id, null), wraps: wraps } : null };
 }
 function vSlotSave(me, v, q) {
@@ -330,12 +331,36 @@ function vaultDoc(me, q) {
   const v = vOwner(me, q.owner), files = (Array.isArray(q.files) ? q.files : []).slice(0, 6).filter(function (f) { return /^[\w-]{10,60}$/.test(String(f)); });
   const old = q.id ? findBy('Docs', String(q.id)) : null; if (q.id && (!old || old.owner !== v.m.id)) throw new Error('Not found');
   const meta = String(q.meta || ''); if (!meta || meta.length > 2900) throw new Error('Those details are too long');
+  const exp = /^\d{4}-\d{2}-\d{2}$/.test(String(q.exp || '')) ? String(q.exp) : '';   // only the expiry date is readable here, so the daily job can send a reminder (never the name, number or country)
   files.forEach(function (f) { let ok = false; try { ok = DriveApp.getFileById(f).getName().indexOf('v_' + v.m.id + '_') === 0; } catch (e) {} if (!ok) throw new Error('A file is missing, try again'); });
   if (old) {   // edit: new details and/or replaced files; files that are no longer listed are deleted
     trashPhotos(String(old.files || '').split(',').filter(function (f) { return f && files.indexOf(f) < 0; }));
-    writeRow('Docs', { id: old.id, owner: v.m.id, files: files.join(','), meta: meta, ts: now() }, old._row); return { id: old.id };
+    writeRow('Docs', { id: old.id, owner: v.m.id, files: files.join(','), meta: meta, ts: now(), exp: exp }, old._row); return { id: old.id };
   }
-  const id = 'd' + newId(); writeRow('Docs', { id: id, owner: v.m.id, files: files.join(','), meta: meta, ts: now() }, 0); return { id: id };
+  const id = 'd' + newId(); writeRow('Docs', { id: id, owner: v.m.id, files: files.join(','), meta: meta, ts: now(), exp: exp }, 0); return { id: id };
+}
+function vaultExp(me, q) {   // the app fills in expiry dates for documents saved before reminders existed
+  const v = vOwner(me, q.owner);
+  (Array.isArray(q.items) ? q.items : []).slice(0, 60).forEach(function (it) {
+    const d = findBy('Docs', String(it.id || '')); if (!d || d.owner !== v.m.id) return;
+    writeRow('Docs', { id: d.id, owner: d.owner, files: d.files, meta: d.meta, ts: d.ts, exp: /^\d{4}-\d{2}-\d{2}$/.test(String(it.exp || '')) ? String(it.exp) : '' }, d._row);
+  }); return {};
+}
+/** Daily: tell people (and a child's parents) when a document is 90, 30, 14, 7 or 1 days from expiring, or expires today. Only the date is known here, so the message never names the document. */
+function vaultReminders(ymd) {
+  const t0 = Date.parse(ymd + 'T00:00:00Z'), by = {};
+  readAll('Docs').forEach(function (d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.exp || '')) return;
+    const n = Math.round((Date.parse(d.exp + 'T00:00:00Z') - t0) / 864e5); if ([90, 30, 14, 7, 1, 0].indexOf(n) < 0) return;
+    (by[d.owner] = by[d.owner] || []).push(n);
+  });
+  Object.keys(by).forEach(function (oid) {
+    const o = findBy('Members', oid); if (!o || o.passed === '1') return;
+    const a = vAge(o), minor = a !== null && a < 18, n = Math.min.apply(null, by[oid]), cnt = by[oid].length;
+    const when = n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days', what = cnt > 1 ? cnt + ' documents expire' : 'A document expires';
+    push([oid], 'Document expiring', what + ' ' + when + '. Open Documents in your profile to check.', 'profile:' + oid);
+    if (minor) push([o.fatherId, o.motherId].filter(Boolean), 'Document expiring', what + ' ' + when + ' in ' + shortName(o) + '\'s documents.', 'profile:' + oid);
+  });
 }
 function vaultDel(me, q) {
   const v = vOwner(me, q.owner), d = findBy('Docs', String(q.id || '')); if (!d || d.owner !== v.m.id) throw new Error('Not found');
@@ -799,6 +824,7 @@ function dailyDigest() {
   const tz = digestTz(), md = Utilities.formatDate(new Date(), tz, 'MM-dd'), ymd = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), yr = Number(ymd.slice(0, 4)), props = PropertiesService.getScriptProperties();
   if (props.getProperty('digest_day') === ymd) return;   // once a day
   props.setProperty('digest_day', ymd);
+  try { vaultReminders(ymd); } catch (e) {}
   const on = (function () { const v = setting('celebrations'); return v ? String(v).split(',') : FEST_SV.map(function (f) { return f[0]; }); })();
   FEST_SV.filter(function (f) { return on.indexOf(f[0]) >= 0 && festMD(f[3], yr) === md; }).forEach(function (f) { push(everyoneBut(''), f[2] + ' ' + f[1], 'Happy ' + f[1] + ' from the whole family!', 'home'); });
   const tz0 = tz, ms = readAll('Members'), seen = {};

@@ -294,40 +294,47 @@ form .btn.block{margin-top:16px}
 
 .vault-form input,.vault-form textarea{width:100%;margin:0 0 10px;box-sizing:border-box}
 .vault-form textarea{min-height:70px}
+.vault-form select{appearance:none;-webkit-appearance:none;width:100%;margin:0 0 10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px;padding-right:42px}
 .vault-err{color:var(--red,#ff3b30);font-size:14px;margin:0 4px 10px}
 .vc{margin-bottom:12px}
+#vpage{position:fixed;inset:0;z-index:99990;background:var(--page);color:var(--ink);animation:vpIn .38s var(--ease) both}#vpage.out{animation:vpOut .3s cubic-bezier(.5,0,.3,1) both}
+@keyframes vpIn{from{transform:translateX(100%)}}@keyframes vpOut{to{transform:translateX(100%)}}
+.vpg{position:absolute;inset:0;display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+.vpg .vnav{padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 0;margin:0}
+.vscroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 16px 24px}
+.vfoot{flex:none;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--page)}.vfoot .btn{margin:0}
+#vready{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:100001;display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:22px;background:var(--card);box-shadow:0 0 0 .5px var(--rim),0 16px 44px rgba(0,0,0,.4);animation:vbPop .3s var(--spring) both}#vready .btn{margin:0}.vrx{color:var(--muted);padding:8px}
 .chips.vc{flex-wrap:wrap;overflow:visible;margin-bottom:8px}
-.vh1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.4px;margin:6px 4px 2px}.vsub{margin:0 4px 14px;color:var(--muted);font-size:17px}
+.vh1{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.26px;margin:4px 4px 4px}.vsub{margin:0 4px 14px;color:var(--muted);font-size:15px;line-height:20px}
 .vnav{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:8px;position:relative}
 .vback{display:flex;align-items:center;gap:2px;font-size:17px;font-weight:500;color:var(--ink);height:44px;padding:0 6px 0 0;max-width:70%}.vback svg{width:24px;height:24px;flex:none}.vback span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vdots{width:44px;height:44px;border-radius:50%;background:var(--glass);box-shadow:0 0 0 .5px var(--rim),0 4px 12px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center}.vdots svg{width:22px;height:22px}
 .vmask{position:fixed;inset:0;z-index:5}
-.vmenu{position:absolute;right:16px;top:60px;z-index:6;min-width:220px;border-radius:18px;background:var(--card);box-shadow:0 0 0 .5px var(--rim),0 14px 40px rgba(0,0,0,.28);padding:6px;animation:vbPop .22s var(--spring) both;transform-origin:top right}
-.vmenu button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border-radius:12px;font-size:17px;text-align:left}.vmenu button:active{background:var(--fill3)}.vmenu svg{width:22px;height:22px;flex:none;color:var(--muted)}.vmenu .red,.vmenu .red svg{color:var(--red)}
+.vmenu{position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:6;min-width:220px;border-radius:18px;background:var(--card);box-shadow:0 0 0 .5px var(--rim),0 14px 40px rgba(0,0,0,.28);padding:6px;animation:vbPop .22s var(--spring) both;transform-origin:top right}
+.vmenu button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;font-size:17px;text-align:left}.vmenu button:active{background:var(--fill3)}.vmenu svg{width:22px;height:22px;flex:none;color:var(--muted)}.vmenu .red,.vmenu .red svg{color:var(--red)}
 .vbn{display:flex;align-items:center;gap:12px;border-radius:20px;background:var(--fill3);padding:12px 14px;margin-bottom:14px}.vbn .grow{min-width:0}.vbn b{display:block;font-weight:500;font-size:15px;line-height:19px}.vbn span:not(.vbi){display:block;font-size:14px;line-height:18px;color:var(--muted)}
 .vbi{width:28px;height:28px;color:#ffb800;flex:none}.vbi svg{width:28px;height:28px}
 .vlk{color:var(--accent);font-weight:600;font-size:16px;white-space:nowrap;padding:6px 2px}
 .vbn.warn{background:color-mix(in srgb,var(--orange) 14%,var(--card))}
-.vrow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border-radius:22px;padding:16px 18px;margin-bottom:10px;box-shadow:0 0 0 .5px var(--rim)}.vrow:active{transform:scale(.985)}
-.vrow .grow{min-width:0}.vrow b{display:block;font-size:19px;line-height:24px;font-weight:600;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vrow small{display:block;font-size:15px;line-height:20px;color:var(--muted)}
+.vrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:13px 16px;margin-bottom:10px;box-shadow:0 0 0 .5px var(--rim)}.vrow:active{transform:scale(.985)}
+.vrow .grow{min-width:0}.vrow b{display:block;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.43px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vrow small{display:block;font-size:13px;line-height:18px;color:var(--muted)}
 .vch{width:22px;height:22px;color:var(--tert);flex:none;display:flex}.vch svg{width:22px;height:22px}.vck{color:var(--accent);font-style:normal;font-weight:700;font-size:20px}
-.vdoc{padding:12px 14px;gap:12px}.vdoc b{font-size:18px}.vdoc small{font-size:14px;line-height:19px;white-space:nowrap}
-.vt{width:46px;height:62px;border-radius:9px;flex:none;background:var(--fill3);display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden}.vt img{width:100%;height:100%;object-fit:cover}
+.vdoc{padding:10px 12px;gap:12px}.vdoc small{white-space:nowrap}
+.vt{width:38px;height:50px;border-radius:7px;flex:none;background:var(--fill3);display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden}.vt img{width:100%;height:100%;object-fit:contain}
 .vth:not(.ld){animation:vsh 1.4s ease-in-out infinite}.vth.ld{animation:none}
 @keyframes vsh{50%{opacity:.55}}
-.vex{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none}.vex small{font-size:14px;color:var(--ink)}
-.vpill{display:inline-block;font-size:15px;font-weight:600;padding:3px 14px;border-radius:999px;background:color-mix(in srgb,var(--green) 22%,transparent);color:var(--green)}.vpill.warn{background:color-mix(in srgb,#ffcc00 22%,transparent);color:#ffcc00}.vpill.bad{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}.vpill.big{font-size:18px;padding:5px 24px;margin:2px 0 16px}
+.vex{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none}.vex small{font-size:13px;color:var(--ink)}
+.vpill{display:inline-block;font-size:13px;font-weight:600;padding:2px 12px;border-radius:999px;background:color-mix(in srgb,var(--green) 22%,transparent);color:var(--green)}.vpill.warn{background:color-mix(in srgb,#ffcc00 22%,transparent);color:#ffcc00}.vpill.bad{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}.vpill.big{font-size:15px;padding:3px 18px;margin:2px 0 14px}
 .vsearch{display:flex;align-items:center;gap:10px;height:46px;border-radius:16px;background:var(--fill3);padding:0 14px;margin:0 0 14px;color:var(--muted);font-size:17px}.vsearch svg{width:22px;height:22px;flex:none}.vsearch input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:17px;color:var(--ink);margin:0}
 .vempty{text-align:center;color:var(--muted);padding:34px 10px}
-.vbar{position:sticky;bottom:-1px;padding:16px 0 calc(env(safe-area-inset-bottom,0px) + 8px);margin-top:10px;background:var(--sheet);box-shadow:0 -14px 14px -6px var(--sheet)}.vbar .btn{margin:0}
-.vhero-w{display:flex;justify-content:center;margin:4px 0 12px}.vhero{height:184px;min-width:130px;border-radius:14px;background:var(--fill3);display:flex;align-items:center;justify-content:center;font-size:52px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.28)}.vhero img{height:100%;width:auto;max-width:86vw;object-fit:contain;display:block}
-.vtitle{text-align:center;font-size:30px;line-height:36px;font-weight:700;letter-spacing:.3px;margin:2px 8px 8px}
+.vhero-w{display:flex;justify-content:center;margin:4px 0 12px}.vhero{height:120px;min-width:86px;border-radius:10px;background:var(--fill3);display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25)}.vhero img{height:100%;width:auto;max-width:70vw;object-fit:contain;display:block}
+.vtitle{text-align:center;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.26px;margin:2px 8px 6px}
 .vcard{background:var(--card);border-radius:22px;box-shadow:0 0 0 .5px var(--rim);margin-bottom:14px;overflow:hidden}
-.vli,.vact{display:flex;align-items:center;gap:14px;padding:12px 18px;margin:0;color:var(--ink);line-height:24px;letter-spacing:-.43px;width:100%;text-align:left;font-size:18px;cursor:pointer}.vli+.vli,.vact+.vact,.vli+.vact,.vact+label.vact{box-shadow:inset 0 .5px 0 var(--sep)}.vcard>*+*{box-shadow:inset 18px .5px 0 -17.5px var(--sep)}
-.vli .grow{min-width:0}.vli small{display:block;font-size:15px;line-height:19px;color:var(--muted)}.vli b{display:block;font-size:21px;line-height:27px;font-weight:600;overflow-wrap:anywhere}.vli b.ok{color:var(--green)}.vli b.warn{color:#ffcc00}.vli b.bad{color:var(--red)}
-.vic{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--ink)}.vic svg{width:26px;height:26px}.vact{min-height:58px}.vact:active{background:var(--fill3)}.vact.red,.vact.red .vic{color:var(--red)}
-.vcp{display:flex;align-items:center;gap:6px;background:var(--fill3);border-radius:999px;padding:9px 16px;font-size:17px;font-weight:500;flex:none}.vcp svg{width:20px;height:20px}
-.vgate{text-align:center;padding:6px 6px 0}.vgate h3{font-size:22px;line-height:28px;margin:12px 0 6px}.vgate p{margin:0 4px 16px}.vgi{width:74px;height:74px;border-radius:50%;margin:10px auto 0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}.vgi svg{width:36px;height:36px}.vgate .vault-form{text-align:left}
+.vli,.vact{display:flex;align-items:center;gap:14px;padding:11px 16px;margin:0;color:var(--ink);line-height:22px;letter-spacing:-.43px;width:100%;text-align:left;font-size:17px;cursor:pointer}.vli+.vli,.vact+.vact,.vli+.vact,.vact+label.vact{box-shadow:inset 0 .5px 0 var(--sep)}.vcard>*+*{box-shadow:inset 18px .5px 0 -17.5px var(--sep)}
+.vli .grow{min-width:0}.vli small{display:block;font-size:13px;line-height:18px;color:var(--muted)}.vli b{display:block;font-size:17px;line-height:22px;font-weight:600;overflow-wrap:anywhere}.vli b.ok{color:var(--green)}.vli b.warn{color:#ffcc00}.vli b.bad{color:var(--red)}
+.vic{width:26px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--ink)}.vic svg{width:24px;height:24px}.vact{min-height:50px}.vact:active{background:var(--fill3)}.vact.red,.vact.red .vic{color:var(--red)}
+.vcp{display:flex;align-items:center;gap:6px;background:var(--fill3);border-radius:999px;padding:7px 14px;font-size:15px;font-weight:500;flex:none}.vcp svg{width:18px;height:18px}
+.vgate{text-align:center;padding:6px 6px 0}.vgate h3{font-size:20px;line-height:25px;margin:12px 0 6px}.vgate p{margin:0 4px 16px}.vgi{width:74px;height:74px;border-radius:50%;margin:10px auto 0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}.vgi svg{width:36px;height:36px}.vgate .vault-form{text-align:left}
 .vlink{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;color:var(--accent);font-weight:600;padding:12px;margin-top:4px}.vlink svg{width:20px;height:20px}
 .vdanger{display:block;margin:16px auto 0;color:var(--red);font-weight:600;padding:10px}
 .vload{display:flex;flex-direction:column;align-items:center;gap:12px;padding:60px 0;color:var(--muted)}.vload i{width:30px;height:30px;border-radius:50%;border:3px solid var(--fill);border-top-color:var(--accent);animation:vbSpin .9s linear infinite}
@@ -3208,8 +3215,8 @@ function profileSheet(id){
 /* ---- document vault: passports, IDs, visas, certificates. Encrypted in this app before anything is sent; the server only holds ciphertext. ----
    One random key per person's vault, locked by a passcode. Both parents (while the person is under 18) and the family admins can open and manage it. */
 const VCATS = [['passport', 'Passport', '🛂'], ['id', 'ID Card', '🪪'], ['visa', 'Visa & Residency', '🛫'], ['edu', 'Education', '🎓'], ['dl', 'Driving License', '🚗'], ['med', 'Medical & Insurance', '🩺'], ['other', 'Other', '📄']];
-const VT = { raw: {}, key: {}, th: {}, pend: {}, t: null, hid: 0, cur: null };
-let VS = { owner: null, status: 'load', view: 'home', cat: 'passport', q: '', menu: false, data: null, docs: [], draft: null, cur: null, err: '', busy: '' };
+const VT = { raw: {}, key: {}, th: {}, pend: {}, pre: {}, preP: {}, wk: {}, wkp: {}, t: null, hid: 0, cur: null, rdy: null };
+let VS = { owner: null, status: 'load', view: 'home', cat: 'passport', q: '', menu: false, data: null, docs: [], reg: null, draft: null, cur: null, err: '', busy: '' };
 const vsvg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const VI = {
   lock: vsvg('<rect x="5" y="11" width="14" height="9.5" rx="2.6"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
@@ -3227,6 +3234,7 @@ const VI = {
   copy: vsvg('<rect x="8.500" y="8.500" width="11" height="12" rx="2.500"/><path d="M15.500 8.500V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v9.500a2 2 0 0 0 2 2h1.500"/>'),
   edit: vsvg('<path d="M4 20h4L19 9a2.800 2.800 0 0 0-4-4L4 16z"/><path d="M13.500 6.500l4 4"/>'),
   key: vsvg('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2.500 2.500M14 9l2 2"/>'),
+  globe: vsvg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c3 2.800 3 14.200 0 17M12 3.500c-3 2.800-3 14.200 0 17"/>'),
   plus: vsvg('<path d="M12 5v14M5 12h14"/>')
 };
 const vb64 = u => { const a = new Uint8Array(u); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
@@ -3263,32 +3271,51 @@ async function vWith(kind, msg, fn){
   finally { await vHide(ok); }
 }
 
-function vLock(){
-  VT.raw = {}; VT.key = {}; Object.values(VT.th).forEach(u => { try { URL.revokeObjectURL(u); } catch(e){} }); VT.th = {}; VT.pend = {}; VT.cur = null;
-  VS.docs = []; VS.draft = null; VS.cur = null; VS.q = ''; VS.menu = false; VS.err = ''; if (VS.status === 'ready') VS.status = 'locked'; VS.view = 'home';
-  vCloseView(); const b = $('#vbusy'); if (b){ clearInterval(b._iv); b.remove(); }
-  if (VS.owner && $('#sheet') && /vault-sh/.test($('#sheet').innerHTML)) vPaint();
+const VCOUNTRIES = 'Afghanistan|Albania|Algeria|Argentina|Armenia|Australia|Austria|Azerbaijan|Bahrain|Bangladesh|Belarus|Belgium|Bhutan|Bolivia|Bosnia and Herzegovina|Brazil|Bulgaria|Cambodia|Cameroon|Canada|Chile|China|Colombia|Costa Rica|Croatia|Cuba|Cyprus|Czech Republic|Denmark|Dominican Republic|Ecuador|Egypt|Estonia|Ethiopia|Fiji|Finland|France|Georgia|Germany|Ghana|Greece|Hong Kong|Hungary|Iceland|India|Indonesia|Iran|Iraq|Ireland|Israel|Italy|Jamaica|Japan|Jordan|Kazakhstan|Kenya|Kuwait|Latvia|Lebanon|Libya|Lithuania|Luxembourg|Malaysia|Maldives|Malta|Mauritius|Mexico|Morocco|Myanmar|Nepal|Netherlands|New Zealand|Nigeria|North Macedonia|Norway|Oman|Pakistan|Palestine|Panama|Peru|Philippines|Poland|Portugal|Qatar|Romania|Russia|Saudi Arabia|Serbia|Singapore|Slovakia|Slovenia|South Africa|South Korea|Spain|Sri Lanka|Sudan|Sweden|Switzerland|Syria|Taiwan|Tanzania|Thailand|Tunisia|Turkey|Uganda|Ukraine|United Arab Emirates|United Kingdom|United States|Uruguay|Uzbekistan|Venezuela|Vietnam|Yemen|Zambia|Zimbabwe'.split('|');
+const vCatList = () => {
+  const reg = (VS.reg && VS.reg.cats) || [], names = new Set(reg); VS.docs.forEach(d => { if (d.cat && String(d.cat).startsWith('x:')) names.add(d.cat.slice(2)); });
+  return VCATS.slice(0, 6).concat([...names].map(n => ['x:' + n, n, '📁']), [VCATS[6]]);
+};
+const vCatOf = id => vCatList().find(c => c[0] === id) || VCATS[6];
+function vLock(quiet){
+  VT.raw = {}; VT.key = {}; VT.pre = {}; VT.preP = {}; Object.values(VT.th).forEach(u => { try { URL.revokeObjectURL(u); } catch(e){} }); VT.th = {}; VT.pend = {}; VT.cur = null; VT.rdy = null;
+  VS.docs = []; VS.reg = null; VS.draft = null; VS.cur = null; VS.q = ''; VS.menu = false; VS.err = ''; if (VS.status === 'ready' || VS.status === 'rotate') VS.status = 'locked'; VS.view = 'home';
+  vCloseView(); const b = $('#vbusy'); if (b){ clearInterval(b._iv); b.remove(); } const r = $('#vready'); if (r) r.remove();
+  if (!quiet) vPaint(true);
 }
-function vTouch(){ clearTimeout(VT.t); VT.t = setTimeout(vLock, 5 * 60000); }
+function vTouch(){ clearTimeout(VT.t); VT.t = setTimeout(() => { if ($('#vpage')) vLock(); }, 5 * 60000); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) VT.hid = Date.now(); else if (VT.hid && Date.now() - VT.hid > 120000 && Object.keys(VT.key).length) vLock(); });
 const canVault = m => !!m && !m.passed && !DEMO && !!st.db && (m.id === st.db.me || isAdmin() || (age(m) != null && age(m) < 18 && (m.fatherId === st.db.me || m.motherId === st.db.me)));
-function vPaint(){ paintSheet(); setTimeout(vThumbs, 0); }
+function vPaint(reset){
+  const pg = $('#vpage'); if (!pg || !VS.owner) return;
+  const old = pg.querySelector('.vscroll'), t = old ? old.scrollTop : 0; pg.innerHTML = vaultHtml();
+  const sc = pg.querySelector('.vscroll'); if (sc) sc.scrollTop = reset ? 0 : t;
+  setTimeout(vThumbs, 0); if (VS.view === 'doc' && VS.status === 'ready') setTimeout(() => vPrefetch(VS.cur), 60);
+}
+/* the vault is its own full page; leaving it locks it again */
 function vaultSheet(ownerId){
-  VS = { owner: ownerId, status: VT.key[ownerId] ? 'ready' : 'load', view: 'home', cat: 'passport', q: '', menu: false, data: null, docs: [], draft: null, cur: null, err: '', busy: '' };
-  openSheet(vaultHtml, true);
-  api('vaultState', { owner: ownerId }).then(d => { VS.data = d; return vResolve(); }).catch(e => { VS.status = 'err'; VS.err = e.message || 'Could not open'; }).then(() => { if (VS.owner === ownerId) vPaint(); });
+  closeSheet(); vLock(true);
+  VS = { owner: ownerId, status: 'load', view: 'home', cat: 'passport', q: '', menu: false, data: null, docs: [], reg: null, draft: null, cur: null, err: '', busy: '' };
+  let pg = $('#vpage'); if (pg) pg.remove(); pg = document.createElement('div'); pg.id = 'vpage'; document.body.appendChild(pg); pg.innerHTML = vaultHtml();
+  api('vaultState', { owner: ownerId }).then(d => { VS.data = d; return vResolve(); }).catch(e => { VS.status = 'err'; VS.err = e.message || 'Could not open'; }).then(() => { if (VS.owner === ownerId) vPaint(true); });
+}
+function vExit(){
+  clearTimeout(VT.t); vLock(true); VS.owner = null; const pg = $('#vpage'); if (!pg) return;
+  pg.classList.add('out'); setTimeout(() => pg.remove(), 300);
 }
 async function vResolve(){
   const d = VS.data, L = d.legacy;
-  if (VT.key[VS.owner] && d.slot){ await vLoad(); return; }
   if (d.slot) VS.status = 'locked';
   else if (L) VS.status = L.me && L.wraps[st.db.me] ? 'legacy' : 'legacywait';
   else VS.status = 'setup';
 }
 async function vLoad(){
-  const o = VS.owner, key = VT.key[o], out = [];
-  for (const x of VS.data.docs){ try { const m = JSON.parse(vTD.decode(await vDec(key, vun(x.meta)))); out.push({ ...m, id: x.id, ts: Number(x.ts) || 0, fileIds: String(x.files || '').split(',').filter(Boolean) }); } catch(e){} }
-  VS.docs = out.sort((a, b) => b.ts - a.ts); VS.status = 'ready'; vTouch();
+  const o = VS.owner, key = VT.key[o], out = []; VS.reg = null;
+  for (const x of VS.data.docs){ try { const m = JSON.parse(vTD.decode(await vDec(key, vun(x.meta)))); if (m.reg){ VS.reg = { id: x.id, cats: Array.isArray(m.cats) ? m.cats : [] }; continue; } out.push({ ...m, id: x.id, ts: Number(x.ts) || 0, fileIds: String(x.files || '').split(',').filter(Boolean), srvExp: x.exp || '' }); } catch(e){} }
+  VS.docs = out.sort((a, b) => b.ts - a.ts); const sl = VS.data.slot;
+  VS.status = (o === st.db.me && sl && sl.by && sl.by !== o && !VS.data.minor) ? 'rotate' : 'ready'; vTouch();
+  const fix = VS.docs.filter(x => String(x.srvExp) !== String(x.exp || '')).map(x => ({ id: x.id, exp: x.exp || '' }));
+  if (fix.length && !ro()) api('vaultExp', { owner: o, items: fix }).catch(() => {});
 }
 async function vSetup(pass){
   const raw = crypto.getRandomValues(new Uint8Array(32)), slot = await vSlot(pass, raw);
@@ -3315,7 +3342,7 @@ async function vaultAuth(ev){
     VS.err = e.message || 'Could not unlock';
     if (/already set/.test(VS.err)){ try { VS.data = await api('vaultState', { owner: VS.owner }); VS.status = 'locked'; VS.err = 'A passcode was just set by someone else. Enter it to open.'; } catch(x){} }
   }
-  vPaint(); return false;
+  vPaint(true); return false;
 }
 function vGo(view, x){
   vTouch(); VS.menu = false; VS.err = '';
@@ -3324,11 +3351,11 @@ function vGo(view, x){
   if (view === 'doc') VS.cur = x;
   if (view === 'cat'){ VS.cat = x || VS.cat; VS.q = ''; }
   if (view === 'home' || view === 'cat') VS.draft = null;
-  VS.view = view; vPaint(); const sc = $('#sheet'); if (sc) sc.scrollTop = 0;
+  VS.view = view; vPaint(true);
 }
 function vMenu(){ VS.menu = !VS.menu; vPaint(); }
-function vSnap(){ const f = $('#vform'); if (!f || !VS.draft) return; VS.draft.title = f.title.value; VS.draft.num = f.num.value; VS.draft.iss = f.iss.value; VS.draft.exp = f.exp.value; VS.draft.notes = f.notes.value; }
-function vCatPick(c){ vSnap(); VS.draft.cat = c; vPaint(); }
+function vSnap(){ const f = $('#vform'); if (!f || !VS.draft) return; const d = VS.draft; d.title = f.title.value; d.num = f.num.value; d.iss = f.iss.value; d.exp = f.exp.value; d.notes = f.notes.value; d.country = f.country.value; d.cat = f.cat.value; d.ncat = f.ncat ? f.ncat.value : ''; }
+function vCatSel(){ vSnap(); vPaint(); }
 function vSearch(v){ VS.q = v; const l = $('#vlist'); if (l){ l.innerHTML = vRows(); setTimeout(vThumbs, 0); } }
 async function vRead(fs){
   const out = [];
@@ -3347,13 +3374,22 @@ async function vPick(inp){
   d.files.push(...await vRead(fs.slice(0, Math.max(0, room)))); vPaint();
 }
 function vDrop(i){ vSnap(); VS.draft.files.splice(i, 1); vPaint(); }
-const vMetaOf = (d, files) => ({ cat: d.cat, title: String(d.title || '').trim().slice(0, 80), num: String(d.num || '').trim().slice(0, 40), iss: d.iss || '', exp: d.exp || '', notes: String(d.notes || '').trim().slice(0, 300), files });
-async function vPut(meta, ids, id){ const r = await api('vaultDoc', { owner: VS.owner, id: id || undefined, files: ids, meta: vb64(await vEnc(VT.key[VS.owner], vTE.encode(JSON.stringify(meta)))) }); return r.id; }
+const vMetaOf = (d, files) => ({ cat: d.cat, title: String(d.title || '').trim().slice(0, 80), num: String(d.num || '').trim().slice(0, 40), country: d.country || '', iss: d.iss || '', exp: d.exp || '', notes: String(d.notes || '').trim().slice(0, 300), files });
+async function vPut(meta, ids, id){ const r = await api('vaultDoc', { owner: VS.owner, id: id || undefined, files: ids, exp: meta.exp || '', meta: vb64(await vEnc(VT.key[VS.owner], vTE.encode(JSON.stringify(meta)))) }); return r.id; }
+async function vSaveReg(list){ VS.reg = { id: await vPut({ reg: 1, cats: list }, [], VS.reg && VS.reg.id), cats: list }; }
+async function vEnsureCat(name){
+  name = String(name || '').trim().slice(0, 30); if (!name) throw new Error('Give the category a name');
+  const hit = vCatList().find(c => c[1].toLowerCase() === name.toLowerCase()); if (hit) return hit[0];
+  if (((VS.reg && VS.reg.cats) || []).length >= 12) throw new Error('That is enough categories');
+  await vSaveReg(((VS.reg && VS.reg.cats) || []).concat(name)); return 'x:' + name;
+}
 async function vSave(ev){
   ev.preventDefault(); vSnap(); const d = VS.draft, o = VS.owner, key = VT.key[o], editing = VS.view === 'edit'; if (!key){ vLock(); return false; }
   if (!String(d.title || '').trim()){ VS.err = 'Give the document a name'; vPaint(); return false; }
+  if (d.cat === '__new' && !String(d.ncat || '').trim()){ VS.err = 'Give the new category a name'; vPaint(); return false; }
   try {
     await vWith('encrypt', editing ? 'Saving changes' : 'Encrypting', async () => {
+      if (d.cat === '__new'){ vStep('Adding the category', 6); d.cat = await vEnsureCat(d.ncat); }
       if (editing){
         const cur = VS.docs.find(z => z.id === VS.cur); vStep('Encrypting the details', 40);
         const meta = vMetaOf(d, cur.files); await vPut(meta, cur.fileIds, cur.id); Object.assign(cur, meta, { ts: Date.now() }); vStep(null, 100); return;
@@ -3363,12 +3399,12 @@ async function vSave(ev){
         vStep(`Encrypting file ${i + 1} of ${n}`, 8 + (i / Math.max(1, n)) * 80); const enc = await vEnc(key, d.files[i].bytes);
         vStep(`Uploading file ${i + 1} of ${n}`, 8 + ((i + .5) / Math.max(1, n)) * 80); const up = await api('vaultFile', { owner: o, data: vb64(enc) }); ids.push(up.id); files.push({ n: String(d.files[i].n).slice(0, 40), t: d.files[i].t });
       }
-      vStep('Encrypting the details', 92); const meta = vMetaOf(d, files), id = await vPut(meta, ids); VS.docs.unshift({ ...meta, id, ts: Date.now(), fileIds: ids }); vStep(null, 100);
+      vStep('Encrypting the details', 92); const meta = vMetaOf(d, files), id = await vPut(meta, ids); VS.docs.unshift({ ...meta, id, ts: Date.now(), fileIds: ids, srvExp: meta.exp }); vStep(null, 100);
     });
-    if (editing){ VS.view = 'doc'; } else { VS.cat = d.cat; VS.view = 'cat'; VS.cur = null; }
+    if (editing){ VS.view = 'doc'; delete VT.pre[VS.cur]; } else { VS.cat = d.cat; VS.view = 'cat'; VS.cur = null; }
     VS.draft = null; VS.err = '';
   } catch(e){ VS.err = e.message || 'Could not save'; }
-  vPaint(); return false;
+  vPaint(true); return false;
 }
 async function vReplace(inp){
   const fs = [...inp.files].slice(0, 4); inp.value = ''; const cur = VS.docs.find(z => z.id === VS.cur), key = VT.key[VS.owner]; if (!fs.length || !cur || !key) return;
@@ -3379,7 +3415,7 @@ async function vReplace(inp){
       for (let i = 0; i < rd.length; i++){ vStep(`Encrypting file ${i + 1} of ${rd.length}`, 10 + (i / rd.length) * 75); const enc = await vEnc(key, rd[i].bytes); vStep(`Uploading file ${i + 1} of ${rd.length}`, 10 + ((i + .5) / rd.length) * 75); const up = await api('vaultFile', { owner: VS.owner, data: vb64(enc) }); ids.push(up.id); files.push({ n: String(rd[i].n).slice(0, 40), t: rd[i].t }); }
       vStep('Saving', 92); const meta = vMetaOf(cur, files); await vPut(meta, ids, cur.id);
       cur.fileIds.forEach(f => { if (VT.th[f]){ try { URL.revokeObjectURL(VT.th[f]); } catch(e){} delete VT.th[f]; } });
-      Object.assign(cur, meta, { ts: Date.now(), fileIds: ids }); vStep(null, 100);
+      delete VT.pre[cur.id]; Object.assign(cur, meta, { ts: Date.now(), fileIds: ids }); vStep(null, 100);
     });
   } catch(e){ VS.err = e.message || 'Could not replace'; }
   vPaint();
@@ -3388,19 +3424,35 @@ async function vMove(c){
   const cur = VS.docs.find(z => z.id === VS.cur); if (!cur) return;
   if (cur.cat !== c){
     try { await vWith('encrypt', 'Moving', async () => { const meta = { ...vMetaOf(cur, cur.files), cat: c }; await vPut(meta, cur.fileIds, cur.id); Object.assign(cur, meta); }); }
-    catch(e){ VS.err = e.message || 'Could not move'; vPaint(); return; }
+    catch(e){ VS.err = e.message || 'Could not move'; vPaint(true); return; }
   }
   VS.cat = c; vGo('doc', cur.id);
 }
+async function vNewCat(ev){
+  ev.preventDefault(); const name = ev.target.name.value; VS.err = '';
+  try { let id; await vWith('encrypt', 'Adding category', async () => { vStep('Encrypting', 50); id = await vEnsureCat(name); }); VS.cat = id; VS.view = 'cat'; VS.q = ''; }
+  catch(e){ VS.err = e.message || 'Could not add it'; }
+  vPaint(true); return false;
+}
+async function vRmCat(){
+  const id = VS.cat; if (!/^x:/.test(id) || VS.docs.some(d => d.cat === id)) return; if (!confirm('Remove this empty category?')) return;
+  try { await vWith('encrypt', 'Removing', async () => { await vSaveReg(((VS.reg && VS.reg.cats) || []).filter(n => 'x:' + n !== id)); }); VS.view = 'home'; } catch(e){ VS.err = e.message || 'Could not remove it'; }
+  VS.menu = false; vPaint(true);
+}
 async function vDel(id){
-  if (!confirm('Delete this document and its files? This cannot be undone.')) return;
-  try { await vWith('encrypt', 'Deleting', async () => { await api('vaultDel', { owner: VS.owner, id }); }); const x = VS.docs.find(z => z.id === id); VS.docs = VS.docs.filter(z => z.id !== id); VS.view = 'cat'; VS.cur = null; if (x) VS.cat = x.cat || VS.cat; } catch(e){ VS.err = e.message || 'Could not delete'; }
-  vPaint();
+  VS.menu = false; if (!confirm('Delete this document and its files? This cannot be undone.')) { vPaint(); return; }
+  try { await vWith('encrypt', 'Deleting', async () => { await api('vaultDel', { owner: VS.owner, id }); }); const x = VS.docs.find(z => z.id === id); VS.docs = VS.docs.filter(z => z.id !== id); delete VT.pre[id]; VS.view = 'cat'; VS.cur = null; if (x) VS.cat = x.cat || VS.cat; } catch(e){ VS.err = e.message || 'Could not delete'; }
+  vPaint(true);
 }
 async function vBytes(doc, i){ const f = doc.files[i], fid = doc.fileIds[i]; const r = await api('vaultBlob', { owner: VS.owner, id: fid }); return { f, bytes: await vDec(VT.key[VS.owner], vun(r.data)) }; }
+async function vPrefetch(id){
+  const doc = VS.docs.find(z => z.id === id); if (!doc || !doc.files.length || VT.pre[id] || VT.preP[id]) return; VT.preP[id] = 1; const o = VS.owner;
+  try { const arr = []; for (let i = 0; i < doc.files.length; i++) arr.push(await vBytes(doc, i)); if (VS.owner === o && VT.key[o]) VT.pre[id] = arr; } catch(e){}
+  delete VT.preP[id];
+}
 async function vView(id, i){
   vTouch(); const doc = VS.docs.find(x => x.id === id); if (!doc || !doc.files[i] || !VT.key[VS.owner]) return;
-  try { const { f, bytes } = await vWith('decrypt', 'Decrypting', async () => { vStep('Fetching the encrypted file', 30); const r = await vBytes(doc, i); vStep('Decrypting', 80); return r; }); vOpenViewer(doc, f, bytes); }
+  try { const { f, bytes } = await vWith('decrypt', 'Decrypting', async () => { vStep('Fetching the encrypted file', 30); const r = (VT.pre[id] && VT.pre[id][i]) || await vBytes(doc, i); vStep('Decrypting', 80); return r; }); vOpenViewer(doc, f, bytes); }
   catch(e){ toast('Could not open that file'); }
 }
 function vOpenViewer(doc, f, bytes){
@@ -3416,39 +3468,80 @@ async function vShareNow(){
   if (navigator.canShare && navigator.canShare({ files: [file] })){ try { await navigator.share({ files: [file], title: c.title }); } catch(e){} }
   else { const a = document.createElement('a'); a.href = c.url; a.download = c.f.n || 'document'; a.click(); }
 }
-async function vShare(id){
+/* Share goes straight to the share sheet. The files are decrypted in the background as soon as a document is opened, so the tap can share at once */
+const vExt = t => t === 'application/pdf' ? '.pdf' : t === 'image/png' ? '.png' : '.jpg';
+function vSend(doc, arr, late){
+  const base = String(doc.title || 'document').replace(/[^\w\- ]+/g, '').trim() || 'document', files = arr.map((x, i) => new File([x.bytes], base + (arr.length > 1 ? ' ' + (i + 1) : '') + vExt(x.f.t), { type: x.f.t }));
+  if (navigator.canShare && navigator.canShare({ files })){ navigator.share({ files, title: doc.title }).catch(e => { if (late && e && e.name === 'NotAllowedError') vReadyShare(doc, arr); }); }
+  else files.forEach(f => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); });
+}
+function vReadyShare(doc, arr){
+  const old = $('#vready'); if (old) old.remove(); VT.rdy = { doc, arr };
+  const el = document.createElement('div'); el.id = 'vready'; el.innerHTML = `<button class="btn" onclick="vReadyGo()">Share ${esc(doc.title)}</button><button class="vrx" onclick="this.parentNode.remove()">Cancel</button>`; document.body.appendChild(el);
+}
+function vReadyGo(){ const r = VT.rdy, el = $('#vready'); if (el) el.remove(); if (r) vSend(r.doc, r.arr, false); }
+function vShare(id){
   vTouch(); const doc = VS.docs.find(x => x.id === id); if (!doc || !doc.files.length) return toast('Nothing to share yet');
-  try { const { f, bytes } = await vWith('decrypt', 'Decrypting', async () => { vStep('Fetching the encrypted file', 30); const r = await vBytes(doc, 0); vStep('Decrypting', 80); return r; }); vOpenViewer(doc, f, bytes); vShareNow(); }
-  catch(e){ toast('Could not open that file'); }
+  const pre = VT.pre[id];
+  if (pre){ vSend(doc, pre, false); if (VS.menu){ VS.menu = false; vPaint(); } return; }
+  VS.menu = false; vPaint();
+  vWith('decrypt', 'Decrypting', async () => { vStep('Fetching the encrypted file', 30); const arr = []; for (let i = 0; i < doc.files.length; i++) arr.push(await vBytes(doc, i)); VT.pre[id] = arr; vStep('Decrypting', 80); })
+    .then(() => vSend(doc, VT.pre[id], true)).catch(() => toast('Could not open that file'));
 }
 function vCopy(id){ const x = VS.docs.find(z => z.id === id); if (!x || !x.num) return; try { navigator.clipboard.writeText(x.num); toast('Copied'); } catch(e){ toast('Could not copy'); } }
+/* the picture shown for a passport, ID or licence is the generic photo of that country's document from Wikipedia (only the country and kind are looked up, never anything you saved) */
+const VWK = { passport: ['passport', /passport/i], id: ['identity card', /(identity|id) card/i], dl: ['driving licence', /licen[cs]e/i] };
+const vWkKey = x => (VWK[x.cat] && x.country) ? x.cat + '|' + x.country : '';
+async function vWiki(wk){
+  if (VT.wk[wk] !== undefined) return; if (VT.wkp[wk]) return VT.wkp[wk];
+  return VT.wkp[wk] = (async () => {
+    const lk = 'fam_wk_' + wk; try { const c = localStorage.getItem(lk); if (c){ VT.wk[wk] = c === '-' ? null : c; return; } } catch(e){}
+    const [t, country] = wk.split('|'), W = VWK[t];
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 7000);
+      const r = await fetch('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' + encodeURIComponent(country + ' ' + W[0]) + '&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=300&format=json&origin=*', { signal: ctl.signal }); clearTimeout(to);
+      const j = await r.json(), ps = Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index).filter(p => p.thumbnail && W[1].test(p.title)), u = ps[0] ? ps[0].thumbnail.source : null;
+      VT.wk[wk] = u; try { localStorage.setItem(lk, u || '-'); } catch(e){}
+    } catch(e){ VT.wk[wk] = null; }
+  })();
+}
+function vApply(){
+  document.querySelectorAll('#vpage .vth').forEach(el => {
+    const wk = el.dataset.wk, fid = el.dataset.fid; let u = '';
+    if (wk && VT.wk[wk]) u = VT.wk[wk]; else if ((!wk || VT.wk[wk] === null) && fid && VT.th[fid]) u = VT.th[fid];
+    if (u && el.dataset.src !== u){ el.innerHTML = `<img src="${u}" alt="">`; el.dataset.src = u; el.classList.add('ld'); }
+  });
+}
 async function vThumbs(){
-  const o = VS.owner, key = VT.key[o]; if (!key) return;
-  for (const el of [...document.querySelectorAll('#sheet .vth[data-fid]')]){
-    const fid = el.dataset.fid; if (VT.th[fid] || VT.pend[fid]) continue; VT.pend[fid] = 1;
+  const o = VS.owner, key = VT.key[o]; if (!key) return; vApply();
+  for (const el of [...document.querySelectorAll('#vpage .vth')]){
+    const wk = el.dataset.wk, fid = el.dataset.fid;
+    if (wk && VT.wk[wk] === undefined){ await vWiki(wk); vApply(); }
+    if (wk && VT.wk[wk]) continue;
+    if (!fid || VT.th[fid] || VT.pend[fid]) continue; VT.pend[fid] = 1;
     try { const r = await api('vaultBlob', { owner: o, id: fid }), bytes = await vDec(key, vun(r.data)); if (VS.owner !== o || !VT.key[o]) return; VT.th[fid] = URL.createObjectURL(new Blob([bytes], { type: el.dataset.t })); }
     catch(e){ delete VT.pend[fid]; continue; }
-    delete VT.pend[fid]; document.querySelectorAll('#sheet .vth[data-fid="' + fid + '"]').forEach(n => { n.innerHTML = `<img src="${VT.th[fid]}" alt="">`; n.classList.add('ld'); });
+    delete VT.pend[fid]; vApply();
   }
 }
 async function vChangePass(ev){
   ev.preventDefault(); const f = ev.target, a = f.pw.value; VS.err = '';
   if (a.length < 8){ VS.err = 'Use at least 8 characters'; vPaint(); return false; }
   if (a !== f.pw2.value){ VS.err = 'The two passcodes do not match'; vPaint(); return false; }
-  try { await vWith('encrypt', 'Changing the passcode', async () => { vStep('Locking the vault again', 50); const r = await api('vaultPass', { owner: VS.owner, slot: await vSlot(a, VT.raw[VS.owner]) }); VS.data.slot = r.slot; vStep(null, 100); }); VS.view = 'home'; toast('Passcode changed'); }
+  try { await vWith('encrypt', 'Changing the passcode', async () => { vStep('Locking the vault again', 50); const r = await api('vaultPass', { owner: VS.owner, slot: await vSlot(a, VT.raw[VS.owner]) }); VS.data.slot = r.slot; vStep(null, 100); }); if (VS.status === 'rotate') VS.status = 'ready'; VS.view = 'home'; toast('Passcode changed'); }
   catch(e){ VS.err = e.message || 'Could not change it'; }
-  vPaint(); return false;
+  vPaint(true); return false;
 }
 async function vReset(){
   if (!confirm('Reset this vault? Every document in it is deleted for good and a new passcode can be set. Only do this if the passcode is lost.')) return;
-  try { await api('vaultReset', { owner: VS.owner }); vLock(); VS.data = await api('vaultState', { owner: VS.owner }); VS.status = 'setup'; VS.view = 'home'; toast('Vault reset'); } catch(e){ VS.err = e.message || 'Could not reset'; }
-  vPaint();
+  try { await api('vaultReset', { owner: VS.owner }); vLock(true); VS.data = await api('vaultState', { owner: VS.owner }); VS.status = 'setup'; VS.view = 'home'; toast('Vault reset'); } catch(e){ VS.err = e.message || 'Could not reset'; }
+  vPaint(true);
 }
 function vFamily(){
   openSheet(() => {
     const ms = st.db.members.filter(canVault).sort((a, b) => (a.id === st.db.me ? -1 : b.id === st.db.me ? 1 : String(a.name).localeCompare(b.name)));
-    return `<div class="sh vault-sh"><h2>Documents</h2><button class="x" onclick="closeSheet()">×</button></div><div class="vbn"><span class="vbi">${VI.lock}</span><div class="grow"><b>Encrypted before it is saved.</b><span>${isAdmin() ? 'As admin you can add and manage documents for everyone.' : 'You manage your children’s documents until they turn 18.'}</span></div></div>`
-      + ms.map(m => `<button class="vrow" onclick="vaultSheet('${m.id}')">${av(m, 44)}<div class="grow"><b>${m.id === st.db.me ? 'My documents' : esc(m.name)}</b><small>${m.id === st.db.me ? 'Only you' : age(m) != null && age(m) < 18 ? 'Child' : 'Family member'}</small></div><i class="vch">${VI.chev}</i></button>`).join('');
+    return `<div class="sh"><h2>Documents</h2><button class="x" onclick="closeSheet()">×</button></div><p class="small muted" style="margin:0 4px 12px">${isAdmin() ? 'As admin you can add and manage documents for everyone.' : 'You manage your children’s documents until they turn 18.'}</p>`
+      + ms.map(m => `<button class="vrow" onclick="vaultSheet('${m.id}')">${av(m, 40)}<div class="grow"><b>${m.id === st.db.me ? 'My documents' : esc(m.name)}</b><small>${m.id === st.db.me ? 'Only you' : age(m) != null && age(m) < 18 ? 'Child' : 'Family member'}</small></div><i class="vch">${VI.chev}</i></button>`).join('');
   });
 }
 const vWho = () => (VS.data && VS.data.auth || []).filter(id => id !== st.db.me && (id !== VS.owner || VS.owner === st.db.me)).map(id => M(id)).filter(Boolean).map(x => esc(first(x)));
@@ -3471,81 +3564,88 @@ function vStatus(x){
   return { c: 'ok', pill: 'Expires', word: 'Valid', left: vSpan(l) };
 }
 function vth(x, cls){
-  const c = VCATS.find(k => k[0] === x.cat) || VCATS[6], i = (x.files || []).findIndex(f => /^image\//.test(f.t)), fid = i >= 0 ? x.fileIds[i] : '';
-  if (!fid) return `<div class="${cls}"><span>${c[2]}</span></div>`;
-  return `<div class="${cls} vth${VT.th[fid] ? ' ld' : ''}" data-fid="${fid}" data-t="${x.files[i].t}">${VT.th[fid] ? `<img src="${VT.th[fid]}" alt="">` : `<span>${c[2]}</span>`}</div>`;
+  const c = vCatOf(x.cat), i = (x.files || []).findIndex(f => /^image\//.test(f.t)), fid = i >= 0 ? x.fileIds[i] : '', wk = vWkKey(x);
+  if (!fid && !wk) return `<div class="${cls}"><span>${c[2]}</span></div>`;
+  const u = (wk && VT.wk[wk]) || ((!wk || VT.wk[wk] === null) && fid && VT.th[fid]) || '';
+  return `<div class="${cls} vth${u ? ' ld' : ''}" ${wk ? `data-wk="${esc(wk)}"` : ''} ${fid ? `data-fid="${fid}" data-t="${x.files[i].t}"` : ''} ${u ? `data-src="${u}"` : ''}>${u ? `<img src="${u}" alt="">` : `<span>${c[2]}</span>`}</div>`;
 }
 function vRows(){
-  const q = VS.q.trim().toLowerCase(), ds = VS.docs.filter(x => (x.cat || 'other') === VS.cat && (!q || (x.title + ' ' + x.num + ' ' + x.notes).toLowerCase().includes(q)));
+  const q = VS.q.trim().toLowerCase(), ds = VS.docs.filter(x => (x.cat || 'other') === VS.cat && (!q || (x.title + ' ' + x.num + ' ' + x.notes + ' ' + (x.country || '')).toLowerCase().includes(q)));
   if (!ds.length) return `<div class="vempty">${q ? 'Nothing matches “' + esc(VS.q.trim()) + '”' : 'No documents yet'}</div>`;
-  return ds.map(x => { const s = vStatus(x); return `<button class="vrow vdoc" onclick="vGo('doc','${x.id}')">${vth(x, 'vt')}<div class="grow"><b>${esc(x.title)}</b>${x.num ? `<small>•••• ${esc(x.num.slice(-4))}</small>` : ''}${x.iss ? `<small>Issued ${vDate(x.iss)}</small>` : ''}</div>${s ? `<div class="vex"><span class="vpill ${s.c}">${s.pill}</span><small>${vDate(x.exp)}</small></div>` : ''}<i class="vch">${VI.chev}</i></button>`; }).join('');
+  return ds.map(x => { const s = vStatus(x); return `<button class="vrow vdoc" onclick="vGo('doc','${x.id}')">${vth(x, 'vt')}<div class="grow"><b>${esc(x.title)}</b>${x.num ? `<small>•••• ${esc(x.num.slice(-4))}</small>` : ''}${x.iss ? `<small>Issued ${vDate(x.iss)}</small>` : x.country ? `<small>${esc(x.country)}</small>` : ''}</div>${s ? `<div class="vex"><span class="vpill ${s.c}">${s.pill}</span><small>${vDate(x.exp)}</small></div>` : ''}<i class="vch">${VI.chev}</i></button>`; }).join('');
 }
 function vaultHtml(){
   const o = M(VS.owner); if (!o) return '<div class="empty">Not found.</div>';
   const mine = o.id === st.db.me, nm = mine ? 'My' : esc(first(o)) + '’s', d = VS.data, err = VS.err ? `<div class="vault-err">${esc(VS.err)}</div>` : '';
-  const top = t => `<div class="sh vault-sh"><h2>${t}</h2><button class="x" onclick="closeSheet()">×</button></div>`;
-  const nav = (label, onback, menu) => `<div class="vnav vault-sh"><button class="vback" onclick="${onback}">${VI.back}<span>${label}</span></button>${menu ? `<button class="vdots" onclick="vMenu()" aria-label="More">${VI.dots}</button>` : ''}</div>${VS.menu && menu ? `<div class="vmask" onclick="vMenu()"></div><div class="vmenu">${menu}</div>` : ''}`;
+  const nav = (label, onback, menu) => `<div class="vnav"><button class="vback" onclick="${onback}">${VI.back}<span>${label}</span></button>${menu ? `<button class="vdots" onclick="vMenu()" aria-label="More">${VI.dots}</button>` : ''}</div>`;
+  const page = (head, body, foot, menu) => `<div class="vpg">${head}${menu ? (VS.menu ? `<div class="vmask" onclick="vMenu()"></div><div class="vmenu">${menu}</div>` : '') : ''}<div class="vscroll">${body}</div>${foot ? `<div class="vfoot">${foot}</div>` : ''}</div>`;
   const mi = (ic, t, fn, red) => `<button class="${red ? 'red' : ''}" onclick="${fn}">${VI[ic]}<span>${t}</span></button>`;
-  const note = mine ? 'Encrypted on this phone before it is saved.' : 'Encrypted on this phone before it is saved.';
-  const sub = mine ? 'Only people with your passcode can open it.' : d && d.minor ? `You manage ${esc(first(o))}’s documents until they turn 18.` : `You manage ${esc(first(o))}’s documents as family admin.`;
-  const banner = `<div class="vbn"><span class="vbi">${VI.lock}</span><div class="grow"><b>${note}</b><span>${sub}</span></div><button class="vlk" onclick="vLock()">Lock Now</button></div>`;
-  if (VS.status === 'load') return top('Documents') + '<div class="vload"><i></i><span>Opening…</span></div>';
-  if (VS.status === 'err') return top('Documents') + `<div class="empty">${esc(VS.err)}</div>`;
+  const addBtn = ro() ? '' : `<button class="btn block" onclick="vGo('add')">+ Add Document</button>`;
+  if (VS.status === 'load') return page(nav('Back', 'vExit()'), '<div class="vload"><i></i><span>Opening…</span></div>');
+  if (VS.status === 'err') return page(nav('Back', 'vExit()'), `<div class="empty">${esc(VS.err)}</div>`);
   if (VS.status === 'legacywait'){
     const names = Object.keys(d.legacy.wraps).map(id => M(id)).filter(Boolean).map(x => esc(first(x)));
-    return top('Documents') + `<div class="vgate"><div class="vgi">${VI.lock}</div><h3>One-time upgrade needed</h3><p class="small muted">These documents were saved with the earlier version. ${names.join(' or ') || 'The person who saved them'} needs to open them once on their phone to upgrade, then everyone with access can open them.</p></div>`;
+    return page(nav('Back', 'vExit()'), `<div class="vgate"><div class="vgi">${VI.lock}</div><h3>One-time upgrade needed</h3><p class="small muted">These documents were saved with the earlier version. ${names.join(' or ') || 'The person who saved them'} needs to open them once on their phone to upgrade, then everyone with access can open them.</p></div>`);
   }
   if (['setup', 'locked', 'legacy'].includes(VS.status)){
     const s = VS.status, setup = s === 'setup', who = vWho(), own = mine ? 'your' : esc(first(o)) + '’s';
     const title = setup ? `Set a passcode for ${own} documents` : s === 'legacy' ? 'Enter your old passphrase' : `Unlock ${own} documents`;
-    const para = setup ? `Everything is locked with this passcode before it leaves this phone, and it is never sent anywhere. ${who.length ? `${who.join(', ')} can open ${own} documents too, but only with this passcode, so share it with them.` : ''} If it is forgotten the documents cannot be recovered, only reset.`
+    const para = setup ? `Everything is locked with this passcode before it leaves this phone, and it is never sent anywhere. ${who.length ? `${who.join(', ')} can open ${own} documents too, but only with this passcode, so share it with them.` : ''}${!mine && !(d && d.minor) ? ` ${esc(first(o))} will be asked to choose their own passcode the first time they open it.` : ''} If it is forgotten the documents cannot be recovered, only reset.`
       : s === 'legacy' ? 'These documents were saved with the earlier version. Enter the passphrase you used, and it becomes the passcode for everyone with access.' : `Enter the passcode for ${own} documents.${who.length ? ` Can be opened by ${who.join(', ')}.` : ''}`;
-    return top('Documents') + `<div class="vgate"><div class="vgi">${VI.lock}</div><h3>${title}</h3><p class="small muted">${para}</p>
-      <form class="vault-form" onsubmit="return vaultAuth(event)"><input type="password" name="pw" required minlength="${setup ? 8 : 1}" placeholder="${setup ? 'New passcode (8+ characters)' : 'Passcode'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${setup ? '<input type="password" name="pw2" required placeholder="Type it again" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' : ''}${err}<button class="btn block">${setup ? 'Create and open' : 'Unlock'}</button></form></div>`;
+    return page(nav('Back', 'vExit()'), `<div class="vgate"><div class="vgi">${VI.lock}</div><h3>${title}</h3><p class="small muted">${para}</p>
+      <form class="vault-form" onsubmit="return vaultAuth(event)"><input type="password" name="pw" required minlength="${setup ? 8 : 1}" placeholder="${setup ? 'New passcode (8+ characters)' : 'Passcode'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${setup ? '<input type="password" name="pw2" required placeholder="Type it again" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' : ''}${err}<button class="btn block">${setup ? 'Create and open' : 'Unlock'}</button></form></div>`);
   }
   vTouch();
-  if (VS.view === 'pass') return nav('Documents', "vGo('home')") + `<div class="vgate"><div class="vgi">${VI.key}</div><h3>Change passcode</h3><p class="small muted">The documents stay as they are; only the lock changes. ${vWho().length ? `Tell ${vWho().join(', ')} the new passcode so they can still open them.` : ''}</p>
+  if (VS.status === 'rotate'){
+    const by = d.slot && d.slot.by && M(d.slot.by) ? esc(first(M(d.slot.by))) : 'Someone';
+    return page(nav('Back', 'vExit()'), `<div class="vgate"><div class="vgi">${VI.key}</div><h3>Choose your own passcode</h3><p class="small muted">${by} set up these documents. Pick a new passcode that only you know. ${by} will not be able to open them again unless you share it.</p>
+      <form class="vault-form" onsubmit="return vChangePass(event)"><input type="password" name="pw" required minlength="8" placeholder="New passcode (8+ characters)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><input type="password" name="pw2" required placeholder="Type it again" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${err}<button class="btn block">Save passcode</button></form></div>`);
+  }
+  if (VS.view === 'pass') return page(nav('Documents', "vGo('home')"), `<div class="vgate"><div class="vgi">${VI.key}</div><h3>Change passcode</h3><p class="small muted">The documents stay as they are; only the lock changes. ${vWho().length ? `Tell ${vWho().join(', ')} the new passcode so they can still open them.` : ''}</p>
     <form class="vault-form" onsubmit="return vChangePass(event)"><input type="password" name="pw" required minlength="8" placeholder="New passcode (8+ characters)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><input type="password" name="pw2" required placeholder="Type it again" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${err}<button class="btn block">Change passcode</button></form>
-    <button class="vdanger" onclick="vReset()">Forgot it? Reset this vault</button></div>`;
+    <button class="vdanger" onclick="vReset()">Forgot it? Reset this vault</button></div>`);
   if (VS.view === 'add' || VS.view === 'edit'){
     const dr = VS.draft || { cat: 'passport', files: [] }, edit = VS.view === 'edit';
-    return `<div class="vnav vault-sh"><button class="vback" onclick="vSnap();${edit ? `vGo('doc','${VS.cur}')` : `vGo('${VS.from === 'cat' ? 'cat' : 'home'}')`}">${VI.back}<span>Cancel</span></button></div><h1 class="vh1">${edit ? 'Edit details' : 'Add Document'}</h1>
+    const back = `vSnap();${edit ? `vGo('doc','${VS.cur}')` : `vGo('${VS.from === 'cat' ? 'cat' : 'home'}')`}`;
+    return page(nav('Cancel', back), `<h1 class="vh1">${edit ? 'Edit details' : 'Add Document'}</h1>
     <form id="vform" class="vault-form" onsubmit="return vSave(event)">
-      <div class="chips vc">${VCATS.map(c => `<button type="button" class="chip ${c[0] === dr.cat ? 'sel' : ''}" onclick="vCatPick('${c[0]}')">${c[1]}</button>`).join('')}</div>
+      <label class="small muted" style="display:block;margin:2px 4px 2px">Category</label><select name="cat" onchange="vCatSel()">${vCatList().map(c => `<option value="${esc(c[0])}" ${c[0] === dr.cat ? 'selected' : ''}>${esc(c[1])}</option>`).join('')}<option value="__new" ${dr.cat === '__new' ? 'selected' : ''}>＋ New category…</option></select>
+      ${dr.cat === '__new' ? `<input type="text" name="ncat" maxlength="30" placeholder="Category name, e.g. Birth certificate" value="${esc(dr.ncat || '')}">` : ''}
       <input type="text" name="title" maxlength="80" placeholder="Name, e.g. Passport (India)" value="${esc(dr.title || '')}" required>
       <input type="text" name="num" maxlength="40" placeholder="Number (optional)" value="${esc(dr.num || '')}" autocomplete="off" autocapitalize="characters">
+      <select name="country"><option value="">Issuing country (optional)</option>${VCOUNTRIES.concat(dr.country && !VCOUNTRIES.includes(dr.country) ? [dr.country] : []).map(c => `<option ${c === dr.country ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <div class="two"><div><label class="small muted" style="display:block;margin:4px 4px 2px">Issued</label><input type="date" name="iss" value="${esc(dr.iss || '')}"></div><div><label class="small muted" style="display:block;margin:4px 4px 2px">Expires</label><input type="date" name="exp" value="${esc(dr.exp || '')}"></div></div>
       <textarea name="notes" maxlength="300" placeholder="Notes (optional)">${esc(dr.notes || '')}</textarea>
       ${edit ? '<p class="small muted" style="margin:0 4px 12px">To change the photo or PDF, use Replace Document on the document.</p>' : `<div class="vfiles">${dr.files.map((f, i) => `<div class="vf"><span>${f.t === 'application/pdf' ? '📄' : '🖼️'}</span><b>${esc(f.n)}</b><small>${Math.max(1, Math.round(f.bytes.length / 1024))} KB</small><button type="button" onclick="vDrop(${i})" aria-label="Remove">×</button></div>`).join('')}
-        ${dr.files.length < 4 ? `<label class="vadd"><input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="vPick(this)"><span>＋</span> Add photo or PDF</label>` : ''}</div>`}
-      ${err}<div class="vbar"><button class="btn block">${edit ? 'Save changes' : 'Encrypt and save'}</button></div></form>`;
+        ${dr.files.length < 4 ? `<label class="vadd"><input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="vPick(this)"><span>＋</span> Add photo or PDF</label>` : ''}</div>`}${err}</form>`,
+      `<button class="btn block" form="vform">${edit ? 'Save changes' : 'Encrypt and save'}</button>`);
   }
+  if (VS.view === 'newcat') return page(nav('Documents', "vGo('home')"), `<h1 class="vh1">New category</h1><form id="vcf" class="vault-form" onsubmit="return vNewCat(event)"><input type="text" name="name" maxlength="30" required placeholder="e.g. Birth certificate" autocomplete="off" autofocus>${err}</form>`, `<button class="btn block" form="vcf">Add category</button>`);
   if (VS.view === 'move'){
     const x = VS.docs.find(z => z.id === VS.cur); if (!x){ VS.view = 'home'; return vaultHtml(); }
-    return nav(esc(x.title), "vGo('doc','" + x.id + "')") + `<h1 class="vh1">Move to…</h1>` + VCATS.map(c => `<button class="vrow" onclick="vMove('${c[0]}')"><div class="grow"><b>${c[1]}</b></div>${c[0] === x.cat ? `<i class="vck">✓</i>` : ''}</button>`).join('');
+    return page(nav(esc(x.title), "vGo('doc','" + x.id + "')"), `<h1 class="vh1">Move to…</h1>` + vCatList().map(c => `<button class="vrow" onclick="vMove('${esc(c[0]).replace(/'/g, '&#39;')}')"><div class="grow"><b>${esc(c[1])}</b></div>${c[0] === x.cat ? `<i class="vck">✓</i>` : ''}</button>`).join(''));
   }
   if (VS.view === 'doc'){
     const x = VS.docs.find(z => z.id === VS.cur); if (!x){ VS.view = 'home'; return vaultHtml(); }
-    const cat = VCATS.find(c => c[0] === x.cat) || VCATS[6], s = vStatus(x), rw = ro();
+    const cat = vCatOf(x.cat), s = vStatus(x), rw = ro();
     const li = (ic, k, v, extra, cls) => `<div class="vli"><span class="vic">${VI[ic]}</span><div class="grow"><small>${k}</small><b class="${cls || ''}">${v}</b></div>${extra || ''}</div>`;
     const act = (ic, t, fn, red) => `<button class="vact ${red ? 'red' : ''}" onclick="${fn}"><span class="vic">${VI[ic]}</span><span class="grow">${t}</span><i class="vch">${VI.chev}</i></button>`;
     const menu = mi('edit', 'Edit details', "vGo('edit')") + mi('share', 'Share', `vShare('${x.id}')`) + (rw ? '' : mi('trash', 'Delete document', `vDel('${x.id}')`, 1));
-    return nav(esc(cat[1]), "vGo('cat','" + x.cat + "')", rw ? '' : menu) + `<div class="vhero-w">${vth(x, 'vhero')}</div><h1 class="vtitle">${esc(x.title)}</h1>${s ? `<div style="text-align:center"><span class="vpill big ${s.c}">${s.word}</span></div>` : ''}
-    <div class="vcard">${x.num ? li('card', cat[1] === 'Passport' ? 'Passport Number' : 'Number', esc(x.num), `<button class="vcp" onclick="vCopy('${x.id}')">${VI.copy}Copy</button>`) : ''}${x.iss ? li('cal', 'Issue Date', vDate(x.iss)) : ''}${x.exp ? li('cal', 'Expiry Date', vDate(x.exp)) : ''}${s ? li('hour', 'Time Remaining', esc(s.left), '', s.c) : ''}${x.notes ? li('doc', 'Notes', esc(x.notes)) : ''}${!x.num && !x.iss && !x.exp && !x.notes ? '<div class="vempty" style="padding:14px">No details added</div>' : ''}</div>
+    return page(nav(esc(cat[1]), "vGo('cat','" + String(x.cat).replace(/'/g, '&#39;') + "')", !rw), `<div class="vhero-w">${vth(x, 'vhero')}</div><h2 class="vtitle">${esc(x.title)}</h2>${s ? `<div style="text-align:center"><span class="vpill big ${s.c}">${s.word}</span></div>` : ''}
+    <div class="vcard">${x.num ? li('card', x.cat === 'passport' ? 'Passport Number' : 'Number', esc(x.num), `<button class="vcp" onclick="vCopy('${x.id}')">${VI.copy}Copy</button>`) : ''}${x.country ? li('globe', 'Issuing Country', esc(x.country)) : ''}${x.iss ? li('cal', 'Issue Date', vDate(x.iss)) : ''}${x.exp ? li('cal', 'Expiry Date', vDate(x.exp)) : ''}${s ? li('hour', 'Time Remaining', esc(s.left), '', s.c) : ''}${x.notes ? li('doc', 'Notes', esc(x.notes)) : ''}${!x.num && !x.country && !x.iss && !x.exp && !x.notes ? '<div class="vempty" style="padding:14px">No details added</div>' : ''}</div>
     ${err}<div class="vcard">${x.files.map((f, i) => act('doc', x.files.length > 1 ? 'View Document ' + (i + 1) : 'View Document', `vView('${x.id}',${i})`)).join('')}${rw ? '' : `<label class="vact"><input type="file" id="vrep" accept="image/*,application/pdf" multiple style="display:none" onchange="vReplace(this)"><span class="vic">${VI.up}</span><span class="grow">Replace Document</span><i class="vch">${VI.chev}</i></label>`}${x.files.length ? act('share', 'Share', `vShare('${x.id}')`) : ''}</div>
-    ${rw ? '' : `<div class="vcard">${act('folder', 'Move to Another Category', "vGo('move')")}${act('trash', 'Delete Document', `vDel('${x.id}')`, 1)}</div>`}`;
+    ${rw ? '' : `<div class="vcard">${act('folder', 'Move to Another Category', "vGo('move')")}${act('trash', 'Delete Document', `vDel('${x.id}')`, 1)}</div>`}`, '', rw ? '' : menu);
   }
   if (VS.view === 'cat'){
-    const c = VCATS.find(k => k[0] === VS.cat) || VCATS[0], n = VS.docs.filter(x => (x.cat || 'other') === c[0]).length;
-    const menu = mi('plus', 'Add Document', "vGo('add')") + mi('key', 'Change passcode', "vGo('pass')") + mi('lock', 'Lock now', 'vLock()');
-    return nav(`${nm} Documents`, "vGo('home')", ro() ? mi('lock', 'Lock now', 'vLock()') : menu) + `<h1 class="vh1">${c[1]}</h1><p class="vsub">${n} document${n === 1 ? '' : 's'}</p>
-      ${n > 2 || VS.q ? `<label class="vsearch">${VI.search}<input type="search" placeholder="Search in ${c[1]}" value="${esc(VS.q)}" oninput="vSearch(this.value)" autocomplete="off"></label>` : ''}
-      <div id="vlist">${vRows()}</div>${ro() ? '' : `<div class="vbar"><button class="btn block" onclick="vGo('add')">+ Add Document</button></div>`}`;
+    const c = vCatOf(VS.cat), n = VS.docs.filter(x => (x.cat || 'other') === c[0]).length, custom = /^x:/.test(c[0]) && !n;
+    const menu = mi('plus', 'Add Document', "vGo('add')") + mi('key', 'Change passcode', "vGo('pass')") + (custom ? mi('trash', 'Remove category', 'vRmCat()', 1) : '');
+    return page(nav(`${nm} Documents`, "vGo('home')", !ro()), `<h1 class="vh1">${esc(c[1])}</h1><p class="vsub">${n} document${n === 1 ? '' : 's'}</p>
+      ${n > 2 || VS.q ? `<label class="vsearch">${VI.search}<input type="search" placeholder="Search in ${esc(c[1])}" value="${esc(VS.q)}" oninput="vSearch(this.value)" autocomplete="off"></label>` : ''}
+      <div id="vlist">${vRows()}</div>`, addBtn, ro() ? '' : menu);
   }
-  const own = mine && d.slot && d.slot.by && d.slot.by !== o.id && !d.minor;
-  return top(`${nm} Documents`) + banner + (own ? `<div class="vbn warn"><div class="grow"><b>Change your passcode</b><span>${esc(first(M(d.slot.by)) || 'Someone')} set this one. Change it so only you decide who can open your documents.</span></div><button class="vlk" onclick="vGo('pass')">Change</button></div>` : '')
-    + VCATS.map(c => { const n = VS.docs.filter(x => (x.cat || 'other') === c[0]).length; return `<button class="vrow" onclick="vGo('cat','${c[0]}')"><div class="grow"><b>${c[1]}</b><small>${n ? n + ' document' + (n === 1 ? '' : 's') : 'No documents yet'}</small></div><i class="vch">${VI.chev}</i></button>`; }).join('')
-    + `<button class="vlink" onclick="vGo('pass')">${VI.key}<span>Passcode & reset</span></button>` + (ro() ? '' : `<div class="vbar"><button class="btn block" onclick="vGo('add')">+ Add Document</button></div>`);
+  return page(nav('Back', 'vExit()'), `<h1 class="vh1">${nm} Documents</h1><p class="vsub">Locked again when you leave.</p>`
+    + vCatList().map(c => { const n = VS.docs.filter(x => (x.cat || 'other') === c[0]).length; return `<button class="vrow" onclick="vGo('cat','${esc(c[0]).replace(/'/g, '&#39;')}')"><div class="grow"><b>${esc(c[1])}</b><small>${n ? n + ' document' + (n === 1 ? '' : 's') : 'No documents yet'}</small></div><i class="vch">${VI.chev}</i></button>`; }).join('')
+    + (ro() ? '' : `<button class="vlink" onclick="vGo('newcat')">${VI.plus}<span>New category</span></button>`) + `<button class="vlink" onclick="vGo('pass')">${VI.key}<span>Passcode & reset</span></button>`, addBtn);
 }
 let pendingAvatar = null, pendingCover = null, pendingAvVideo = null, formPreset = null;
 function memberForm(id, preset){
