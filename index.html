@@ -933,6 +933,10 @@ html,body{overflow:hidden}
 .tk-fl{font-size:12px;font-weight:700;padding:3px 8px;border-radius:1000px;background:var(--fill3);color:var(--ink);white-space:nowrap}
 .tk-ppl{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}.tk-ppl>div{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .tk-bot{text-align:center}.tk-ppl{justify-content:center}.tk-note{text-align:center;margin-top:14px;font-size:14px;line-height:19px;color:var(--muted);white-space:pre-wrap}
+.bday.evc{padding:0;min-height:196px;color:#fff;text-align:left}.evc .evc-bg{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;transform:scale(1.08);filter:blur(3px) saturate(1.05)}.bday.evc.ph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,14,50,.28),rgba(6,14,50,.04) 42%,rgba(6,14,50,.62))}
+.evc-in{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:space-between;min-height:196px;padding:18px 18px 16px}.evc-t{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.4px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.evc-b{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:18px}.evc-ps{display:flex;flex-wrap:wrap;gap:8px}.evc-pl{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;color:#fff;background:rgba(18,26,58,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.evc-g{display:flex;align-items:center;flex:none}.evc-g .av{box-shadow:0 0 0 2px #fff!important;margin-left:-12px}.evc-g .av:first-child{margin-left:0}.evc-g span{margin-left:6px;font-size:13px;font-weight:700;color:#fff}
 .bday.evt{background:linear-gradient(135deg,#0A84FF,#5E5CE6);color:#fff}.bday.evt.fl{background:linear-gradient(135deg,#0A84FF,#30B0C7)}.bday.evt .ey,.bday.evt .bd-sub{color:rgba(255,255,255,.92)}.bday.evt .bd-nm{color:#fff}.bday.evt .evg{display:flex;align-items:center;gap:6px;margin-top:10px}.bday.evt .evg .av{box-shadow:none}.bday.evt .evg span{font-size:13px;font-weight:700;margin-left:2px}
 .bday.fltile{--navy:#0B2E6B;color:var(--navy);padding:16px 18px 16px;border-radius:26px;background:linear-gradient(160deg,#5AAEF9 0%,#A9D4FB 55%,#FBDCC2 100%);box-shadow:0 8px 24px rgba(40,110,200,.22)}
 .bday.fltile.fl-air{background:linear-gradient(175deg,#2D7CE4 0%,#67AEF4 55%,#C4E0FB 100%)}
@@ -2414,6 +2418,12 @@ function todayTiles(){
     const fl = e.kind === 'flight', who = ids(e.with).map(i => M(i)).filter(Boolean);
     const sub = fl ? flightLine(e) : [e.at && !sameMin(e.at, e.dinner) ? tmFmt(e.at) : '', e.dinner ? '🍽 ' + dinnerTxt(e, true) : ''].filter(Boolean).join(' · ');
     const rsT = fl ? {} : rsvpOf(e), going = fl ? who : ids(e.invited).filter(i => rsT[i] === 'yes').map(i => M(i)).filter(Boolean);
+    if (!fl){
+      const clock = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+      const pills = [e.at && !sameMin(e.at, e.dinner) ? `<span class="evc-pl">${clock}${esc(tmFmt(e.at))}</span>` : '', e.dinner ? `<span class="evc-pl">🍽 ${esc(dinnerTxt(e, true))}</span>` : ''].filter(Boolean).join('');
+      out.push(`<button class="bday evt evc${e.photo ? ' ph' : ''}" onclick="eventSheet('${e.id}')">${e.photo ? `<img class="evc-bg" data-photo="${esc(e.photo)}" alt="" draggable="false">` : ''}<div class="evc-in"><div class="evc-t">${esc(e.emoji || '')} ${esc(e.title)}</div><div class="evc-b"><div class="evc-ps">${pills}</div>${going.length ? `<div class="evc-g">${going.slice(0, 4).map(m => av(m, 44)).join('')}${going.length > 4 ? `<span>+${going.length - 4}</span>` : ''}</div>` : ''}</div></div></button>`);
+      continue;
+    }
     out.push(`<button class="bday evt ${fl ? 'fl' : ''}" onclick="eventSheet('${e.id}')"><div class="bd-in"><span class="ey">${fl ? 'Flight today' : '📅 Today'}</span><div class="row" style="gap:12px;margin-top:8px"><div class="grow"><div class="bd-nm">${fl ? '' : esc(e.emoji || '') + ' '}${esc(e.title)}</div>${sub ? `<div class="bd-sub">${esc(sub)}</div>` : ''}${!fl && going.length ? `<div class="evg">${going.slice(0, 6).map(m => av(m, 32)).join('')}${going.length > 6 ? `<span>+${going.length - 6}</span>` : ''}</div>` : ''}</div>${fl && who.length ? `<div class="tk-ppl" style="margin:0;gap:0">${who.slice(0, 4).map((m, i) => `<div style="margin-left:${i ? -10 : 0}px">${av(m, 36)}</div>`).join('')}</div>` : ''}</div></div></button>`);
   }
   return out.join('');
