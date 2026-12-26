@@ -933,7 +933,7 @@ html,body{overflow:hidden}
 .tk-fl{font-size:12px;font-weight:700;padding:3px 8px;border-radius:1000px;background:var(--fill3);color:var(--ink);white-space:nowrap}
 .tk-ppl{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}.tk-ppl>div{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .tk-bot{text-align:center}.tk-ppl{justify-content:center}.tk-note{text-align:center;margin-top:14px;font-size:14px;line-height:19px;color:var(--muted);white-space:pre-wrap}
-.bday.evt{background:linear-gradient(135deg,#0A84FF,#5E5CE6);color:#fff}.bday.evt.fl{background:linear-gradient(135deg,#0A84FF,#30B0C7)}.bday.evt .ey,.bday.evt .bd-sub{color:rgba(255,255,255,.92)}.bday.evt .bd-nm{color:#fff}
+.bday.evt{background:linear-gradient(135deg,#0A84FF,#5E5CE6);color:#fff}.bday.evt.fl{background:linear-gradient(135deg,#0A84FF,#30B0C7)}.bday.evt .ey,.bday.evt .bd-sub{color:rgba(255,255,255,.92)}.bday.evt .bd-nm{color:#fff}.bday.evt .evg{display:flex;align-items:center;gap:6px;margin-top:10px}.bday.evt .evg .av{box-shadow:none}.bday.evt .evg span{font-size:13px;font-weight:700;margin-left:2px}
 .bday.fltile{--navy:#0B2E6B;color:var(--navy);padding:16px 18px 16px;border-radius:26px;background:linear-gradient(160deg,#5AAEF9 0%,#A9D4FB 55%,#FBDCC2 100%);box-shadow:0 8px 24px rgba(40,110,200,.22)}
 .bday.fltile.fl-air{background:linear-gradient(175deg,#2D7CE4 0%,#67AEF4 55%,#C4E0FB 100%)}
 .bday.fltile.fl-done{background:linear-gradient(160deg,#FFB48A 0%,#FFD9B8 50%,#BFD9FB 100%)}
@@ -2412,8 +2412,9 @@ function todayTiles(){
     const base = e.at ? ymd(new Date(e.at)) : e.date; if (!base) continue;
     if (e.yearly === '1' ? base.slice(5) !== md2 : base !== t) continue;
     const fl = e.kind === 'flight', who = ids(e.with).map(i => M(i)).filter(Boolean);
-    const sub = fl ? flightLine(e) : [e.at && !sameMin(e.at, e.dinner) ? tmFmt(e.at) : '', e.dinner ? '🍽 ' + dinnerTxt(e, true) : '', e.note || ''].filter(Boolean).join(' · ');
-    out.push(`<button class="bday evt ${fl ? 'fl' : ''}" onclick="eventSheet('${e.id}')"><div class="bd-in"><span class="ey">${fl ? 'Flight today' : '📅 Today'}</span><div class="row" style="gap:12px;margin-top:8px"><div class="grow"><div class="bd-nm">${fl ? '' : esc(e.emoji || '') + ' '}${esc(e.title)}</div>${sub ? `<div class="bd-sub">${esc(sub)}</div>` : ''}</div>${fl && who.length ? `<div class="tk-ppl" style="margin:0;gap:0">${who.slice(0, 4).map((m, i) => `<div style="margin-left:${i ? -10 : 0}px">${av(m, 36)}</div>`).join('')}</div>` : ''}</div></div></button>`);
+    const sub = fl ? flightLine(e) : [e.at && !sameMin(e.at, e.dinner) ? tmFmt(e.at) : '', e.dinner ? '🍽 ' + dinnerTxt(e, true) : ''].filter(Boolean).join(' · ');
+    const rsT = fl ? {} : rsvpOf(e), going = fl ? who : ids(e.invited).filter(i => rsT[i] === 'yes').map(i => M(i)).filter(Boolean);
+    out.push(`<button class="bday evt ${fl ? 'fl' : ''}" onclick="eventSheet('${e.id}')"><div class="bd-in"><span class="ey">${fl ? 'Flight today' : '📅 Today'}</span><div class="row" style="gap:12px;margin-top:8px"><div class="grow"><div class="bd-nm">${fl ? '' : esc(e.emoji || '') + ' '}${esc(e.title)}</div>${sub ? `<div class="bd-sub">${esc(sub)}</div>` : ''}${!fl && going.length ? `<div class="evg">${going.slice(0, 6).map(m => av(m, 32)).join('')}${going.length > 6 ? `<span>+${going.length - 6}</span>` : ''}</div>` : ''}</div>${fl && who.length ? `<div class="tk-ppl" style="margin:0;gap:0">${who.slice(0, 4).map((m, i) => `<div style="margin-left:${i ? -10 : 0}px">${av(m, 36)}</div>`).join('')}</div>` : ''}</div></div></button>`);
   }
   return out.join('');
 }
