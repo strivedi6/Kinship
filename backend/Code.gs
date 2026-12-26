@@ -710,8 +710,9 @@ function vid(id, me) {
   return { dataUrl: 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()) };
 }
 function img(id, me) {
-  // A post photo or someone's profile photo.
+  // A post photo, someone's profile photo, a chat photo or an event banner.
   if (!readAll('Posts').some(function (p) { return String(p.photo || '').split(',').indexOf(id) >= 0 || String(p.video || '').split(',').indexOf(id) >= 0; }) &&
+      !readAll('Events').some(function (e) { return e.photo === id; }) &&
       !readAll('Members').some(function (m) { return m.photo === id; }) &&
       !readAll('Messages').some(function (m) { return m.photo === id && (m.to === 'all' || m.by === me.id || m.to === me.id); })) throw new Error('Not found');
   const b = DriveApp.getFileById(id).getBlob();
