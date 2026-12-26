@@ -186,6 +186,10 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 @media(min-width:700px){#sheetWrap{align-items:center}}
 .sh{display:flex;align-items:center;justify-content:flex-end;min-height:44px;margin-bottom:10px;position:relative}
 .sh h2{position:absolute;left:52px;right:52px;text-align:center;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.43px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shl{position:absolute;left:0;top:0;height:44px;padding:0 15px 0 12px;border-radius:22px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--accent);background:var(--glass);box-shadow:0 0 0 .5px var(--rim),0 4px 12px rgba(0,0,0,.06)}.shl svg{width:17px;height:17px;display:block}.sh.l h2{left:92px;right:92px}
+.evbn{display:block;position:relative;width:100%;aspect-ratio:2.1/1;border-radius:20px;overflow:hidden;background:var(--card);margin:0 0 12px;padding:0}.evbn img{width:100%;height:100%;object-fit:cover;display:block}
+.evcap{margin:0 4px 14px;font-size:17px;line-height:1.4;white-space:pre-wrap;color:var(--ink)}
+.evadd{display:flex;align-items:center;justify-content:center;gap:8px;height:84px;border-radius:16px;border:1.5px dashed var(--tert);color:var(--accent);font-size:16px;font-weight:600;cursor:pointer;margin:0}.evprev{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:2.1/1;background:var(--card)}.evprev img{width:100%;height:100%;object-fit:cover;display:block}.evbt{display:flex;gap:8px;margin-top:8px}.evbt button,.evbt label{flex:1;margin:0;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;background:var(--card);color:var(--ink);cursor:pointer}.evbt .rm{color:#FF3B30}
 .x{width:44px;height:44px;border-radius:50%;font-size:22px;font-weight:500;line-height:1;background:var(--glass);box-shadow:0 0 0 .5px var(--rim),0 4px 12px rgba(0,0,0,.06);flex:none}
 .card .x,.row .x{width:30px;height:30px;font-size:17px;box-shadow:none;background:var(--fill3);color:var(--muted)}
 label{display:block;font-size:13px;line-height:18px;color:var(--muted);letter-spacing:-.08px;margin:14px 16px 6px}
@@ -1507,19 +1511,41 @@ async function pushEnable(){
   if (sheetFn) paintSheet();
 }
 
-/* a friendly one-time-per-few-days ask to turn notifications on, for people who have not decided yet */
+/* a friendly ask to turn notifications on: shown every time the app is opened (and again after it has been away for a while) until it is on.
+   If the device blocked them, or an iPhone has not added the app to the Home Screen yet, the popup explains the one step that is missing (once a day). */
 function maybePushAsk(){
   try {
     if (DEMO || TV_ON || !st.token || !st.db || !st.db.me || st.pushAsked || sheetFn || $('.celebrate') || document.hidden) return;
-    if (!/^[0-9a-f-]{36}$/i.test(pushAppId()) || typeof Notification === 'undefined' || Notification.permission !== 'default') return;   // already on, blocked, or not possible here
-    const last = Number(LS.get('pushAsk')) || 0; if (Date.now() - last < 3 * 864e5) return;
-    st.pushAsked = 1; LS.set('pushAsk', Date.now());                                                   // any way of closing it counts as "not now"
-    openSheet(() => `<div class="sh"><h2>Stay in the loop</h2><button class="x" onclick="closeSheet()">×</button></div>
+    if (!/^[0-9a-f-]{36}$/i.test(pushAppId())) return;
+    const standalone = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+    const perm = typeof Notification === 'undefined' ? 'none' : Notification.permission;
+    if (perm === 'granted') return;                                   // already on
+    const ask = Date.now(), dayAgo = Date.now() - Number(LS.get('pushHelp') || 0) > 864e5;
+    const head = `<div class="sh"><h2>Stay in the loop</h2><button class="x" onclick="closeSheet()">×</button></div>`;
+    if (perm === 'default'){
+      st.pushAsked = 1;
+      openSheet(() => head + `
       <div style="text-align:center;padding:2px 20px 14px"><div style="font-size:64px;line-height:1.2">🔔</div><div class="b" style="font-size:21px;margin:6px 0 8px">Never miss a special moment</div>
       <p class="muted" style="margin:0;line-height:1.5">Get a gentle notice on birthdays, anniversaries, flights, family dates and festival days, plus new messages and photos from the family.</p></div>
       <div style="padding:0 16px 6px"><button class="btn block" onclick="closeSheet();pushEnable()">Turn on notifications</button><button class="btn ghost block" style="margin-top:6px" onclick="closeSheet()">Not now</button></div>`);
+    } else if (perm === 'denied' && dayAgo){
+      st.pushAsked = 1; LS.set('pushHelp', ask);
+      openSheet(() => head + `
+      <div style="text-align:center;padding:2px 20px 14px"><div style="font-size:64px;line-height:1.2">🔕</div><div class="b" style="font-size:21px;margin:6px 0 8px">Notifications are off on this phone</div>
+      <p class="muted" style="margin:0;line-height:1.5">${IOS ? 'Open <b>Settings</b> › <b>Notifications</b>, choose this app, and turn on <b>Allow Notifications</b>.' : 'Open your phone <b>Settings</b> › <b>Apps</b> (or long-press the app icon › <b>App info</b>) › <b>Notifications</b>, and allow them.'} Then come back here.</p></div>
+      <div style="padding:0 16px 6px"><button class="btn block" onclick="closeSheet()">Got it</button></div>`);
+    } else if (perm === 'none' && IOS && !standalone && dayAgo){
+      st.pushAsked = 1; LS.set('pushHelp', ask);
+      openSheet(() => head + `
+      <div style="text-align:center;padding:2px 20px 14px"><div style="font-size:64px;line-height:1.2">📲</div><div class="b" style="font-size:21px;margin:6px 0 8px">Add the app to your Home Screen</div>
+      <p class="muted" style="margin:0;line-height:1.5">On iPhone, notifications only work from the Home Screen app. Tap the <b>Share</b> button in Safari, choose <b>Add to Home Screen</b>, then open it from there and turn on notifications.</p></div>
+      <div style="padding:0 16px 6px"><button class="btn block" onclick="closeSheet()">Got it</button></div>`);
+    }
   } catch(e){}
 }
+/* coming back to the app after a while counts as opening it again */
+let pushHid = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden){ pushHid = Date.now(); return; } if (pushHid && Date.now() - pushHid > 10 * 60000){ st.pushAsked = 0; setTimeout(maybePushAsk, 1500); } pushHid = 0; });
 
 /* ---------- relationships ---------- */
 function ancestors(id){ const out = new Map([[id, 0]]); const q = [id]; while (q.length){ const c = q.shift(), m = M(c); if (!m) continue; for (const p of [m.fatherId, m.motherId]) if (p && M(p) && !out.has(p)){ out.set(p, out.get(c) + 1); q.push(p); } } return out; }
@@ -2997,12 +3023,27 @@ function eventSheet(id){
   const mine = me(), kids = isKid(mine) ? [] : st.db.members.filter(k => !k.passed && k.id !== mine.id && inv.includes(k.id) && isKid(k) && isParentOf(mine, k));   /* only the invitee answers; parents answer for children under 18 */
   const btns = who => `<div class="rsvp">${Object.keys(RS).map(k => `<button class="${rs[who] === k ? 'on ' + k : ''}" onclick="rsvpGo('${id}','${who}','${k}')">${RS[k][1]} ${RS[k][0]}</button>`).join('')}</div>`;
   const cnt = k => inv.filter(i => rs[i] === k).length;
-  openSheet(() => `<div class="sh"><h2>${esc(e.emoji || '📅')} ${esc(e.title)}</h2><button class="x" onclick="closeSheet()">×</button></div><div class="card">${e.note ? `<p style="margin-top:0;white-space:pre-wrap">${esc(e.note)}</p>` : ''}
-    ${e.dinner ? `<div class="erow"><span>🍽</span><div><b>Dinner</b><div class="small muted">${esc(dinnerTxt(e))}</div></div></div>` : ''}
-    ${tw.length ? `<div class="erow"><span>👥</span><div><b>Travelling together</b><div class="small muted">${names(tw)}</div></div></div>` : ''}
-    <div class="small muted">Added by ${esc(first(a))}${e.yearly === '1' ? ' · every year' : ''}</div></div>
+  if (e.photo){ getPhoto(e.photo).then(d => { try { evPre[e.id] = dataFile(d, (e.title || 'event').replace(/[^\w ]+/g, '').trim().slice(0, 40) || 'event'); } catch(x){} }).catch(() => {}); }
+  const rows = `${e.dinner ? `<div class="erow"><span>🍽</span><div><b>Dinner</b><div class="small muted">${esc(dinnerTxt(e))}</div></div></div>` : ''}${tw.length ? `<div class="erow"><span>👥</span><div><b>Travelling together</b><div class="small muted">${names(tw)}</div></div></div>` : ''}`;
+  openSheet(() => `<div class="sh l"><button class="shl" onclick="eventShare('${id}')" aria-label="Share">${ICO_SHARE}Share</button><h2>${esc(e.emoji || '📅')} ${esc(e.title)}</h2><button class="x" onclick="closeSheet()">×</button></div>
+    ${e.photo ? `<button class="evbn" onclick="openPhoto('${esc(e.photo)}',0)" aria-label="Open picture"><img data-photo="${esc(e.photo)}" alt="" draggable="false"></button>${e.note ? `<div class="evcap">${esc(e.note)}</div>` : ''}${rows ? `<div class="card">${rows}</div>` : ''}`
+      : (e.note || rows) ? `<div class="card">${e.note ? `<p style="margin-top:0;white-space:pre-wrap">${esc(e.note)}</p>` : ''}${rows}</div>` : ''}
     ${inv.length ? `<div class="sec"><h2>Invited · ${cnt('yes')} going</h2></div>${inv.includes(mine.id) ? `<div class="card"><div class="b">Will you come?</div>${btns(mine.id)}</div>` : ''}${kids.map(k => `<div class="card"><div class="b">${esc(first(k))}</div>${btns(k.id)}</div>`).join('')}<div class="card">${inv.map(i => M(i)).filter(Boolean).map(m => `<div class="ev">${av(m, 34)}<div class="grow"><div class="b">${esc(m.name)}</div></div><span class="chip rs ${rs[m.id] || ''}">${rs[m.id] ? RS[rs[m.id]][0] : 'No answer'}</span></div>`).join('')}</div>` : ''}
-    ${(e.by === st.db.me || isAdmin()) ? `<button class="btn ghost block" onclick="eventForm('${id}')">Edit</button><button class="btn line block" style="margin-top:8px" onclick="closeSheet();removeRow('Events','${id}')">Delete</button>` : ''}`, true);
+    ${(e.by === st.db.me || isAdmin()) ? `<button class="btn ghost block" onclick="eventForm('${id}')">Edit</button><button class="btn line block" style="margin-top:8px" onclick="closeSheet();removeRow('Events','${id}')">Delete</button>` : ''}
+    <div class="small muted" style="text-align:center;margin:16px 0 6px">Added by ${esc(first(a))}${e.yearly === '1' ? ' · every year' : ''}</div>`, true);
+}
+const evPre = {};
+const ICO_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5M6 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H18"/></svg>';
+function dataFile(d, name){ const m = /^data:([^;]+);base64,(.*)$/.exec(d || ''); if (!m) return null; const b = atob(m[2]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new File([u], name + '.jpg', { type:m[1] }); }
+/* shares the date through the phone's own share sheet (WhatsApp, Messages, …), with the banner picture when it is ready */
+function eventShare(id){
+  const e = st.db.events.find(x => x.id === id); if (!e) return; Motion.haptic();
+  const d = e.date ? new Date(e.date + 'T12:00:00') : null, day = d && !isNaN(d) ? new Intl.DateTimeFormat([], { weekday:'long', day:'numeric', month:'long', year:'numeric' }).format(d) : '';
+  const lines = [`${e.emoji || '📅'} ${e.title}`, day ? `📅 ${day}${e.at ? ' · ' + tmFmt(e.at) : ''}${e.yearly === '1' ? ' (every year)' : ''}` : '', e.dinner ? `🍽 Dinner: ${dinnerTxt(e)}` : '', e.note ? '\n' + e.note : '', `\nAdded by ${first(M(e.by) || {})} on ${(st.db.settings && st.db.settings.appName) || 'Kinship'}`].filter(Boolean);
+  const text = lines.join('\n'), f = evPre[id], data = { title: e.title, text };
+  try { if (f && navigator.canShare && navigator.canShare({ files:[f] })) data.files = [f]; } catch(x){}
+  if (navigator.share){ navigator.share(data).catch(x => { if (x && x.name === 'AbortError') return; if (data.files){ delete data.files; navigator.share(data).catch(() => {}); } }); return; }
+  try { navigator.clipboard.writeText(text).then(() => toast('Copied. Paste it in a message'), () => toast('Sharing is not available here')); } catch(x){ toast('Sharing is not available here'); }
 }
 async function rsvpGo(id, who, ans){
   if (ro()){ toast(RO_MSG); return; }
@@ -3039,12 +3080,24 @@ function eventForm(id){
   openSheet(() => `<div class="sh"><h2>${id ? 'Edit date' : 'Add a date'}</h2><button class="x" onclick="closeSheet()">×</button></div><form onsubmit="return submitEvent(event,'${id || ''}')"><div class="two" style="grid-template-columns:80px 1fr"><div><label>Icon</label><input type="text" name="emoji" maxlength="4" value="${esc(e.emoji || '')}"></div><div><label>What</label><input type="text" name="title" required maxlength="80" value="${esc(e.title || '')}" placeholder="Family video call"></div></div><div class="two"><div><label>Date</label><input type="date" name="date" required value="${esc(d ? ymd(d) : e.date || '')}"></div><div><label>Time (optional)</label><input type="time" name="time" value="${d ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : ''}"></div></div><p class="small muted">Enter the time where you are. Everyone sees it in their own country's time.</p><label class="check"><input type="checkbox" name="yearly" ${e.yearly === '1' ? 'checked' : ''}>Repeats every year</label>
   <label>🍽 Dinner (optional)</label><div class="two"><div><input type="date" name="dday" value="${dn ? ymd(dn) : ''}"></div><div><input type="time" name="dtime" value="${dn ? pad(dn.getHours()) + ':' + pad(dn.getMinutes()) : ''}"></div></div><input type="text" name="venue" maxlength="120" style="margin-top:8px" value="${esc(e.venue || '')}" placeholder="Where? e.g. Dad's place, Nobu">
   <label>💌 Invite &amp; ask for RSVP</label><p class="small muted" style="margin:0 0 6px">They get a notification and can answer Going, Maybe or Can't.</p>${personPick('invited', e.invited, true)}
-  <label>Note</label><textarea name="note" maxlength="500">${esc(e.note || '')}</textarea><button class="btn block">Save</button></form>`);
+  <label>🖼 Banner picture (optional)</label><div id="evPicBox"></div><input type="file" id="evPicIn" accept="image/*" style="display:none" onchange="evPicPick(this)">
+  <label>Caption</label><textarea name="note" maxlength="500" placeholder="Shown under the picture">${esc(e.note || '')}</textarea><button class="btn block">Save</button></form>`);
+  evPic = e.photo ? { id:e.photo } : null; drawEvPic();
 }
-function submitEvent(ev, id){
-  ev.preventDefault(); const f = new FormData(ev.target), date = f.get('date'), time = f.get('time'), dd = f.get('dday'), dt = f.get('dtime');
+let evPic = null;
+function drawEvPic(){
+  const b = $('#evPicBox'); if (!b) return;
+  b.innerHTML = evPic ? `<div class="evprev"><img ${evPic.data ? `src="${evPic.data}"` : `data-photo="${esc(evPic.id)}"`} alt="" draggable="false"></div><div class="evbt"><label for="evPicIn">Change</label><button type="button" class="rm" onclick="evPic=null;drawEvPic()">Remove</button></div>`
+    : `<label class="evadd" for="evPicIn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a picture</label>`;
+  if (evPic && evPic.id) loadPhotos();
+}
+async function evPicPick(inp){ const f = inp.files[0]; inp.value = ''; if (!f) return; try { evPic = { data: await compress(f, 1280, .74) }; drawEvPic(); } catch(x){ toast(x.message); } }
+async function submitEvent(ev, id){
+  ev.preventDefault(); const f = new FormData(ev.target), date = f.get('date'), time = f.get('time'), dd = f.get('dday'), dt = f.get('dtime'), pic = evPic, btn = ev.target.querySelector('button.btn');
+  let photo = pic && pic.id ? pic.id : '';
+  if (pic && pic.data && !DEMO){ if (btn){ btn.disabled = true; btn.textContent = 'Uploading picture…'; } try { const up = await api('upload', { dataUrl: pic.data }); photoMem.set(up.id, Promise.resolve(pic.data)); photo = up.id; } catch(x){ if (btn){ btn.disabled = false; btn.textContent = 'Save'; } toast(x.message || 'Could not upload the picture'); return false; } }
   closeSheet();
-  save('Events', { ...(id ? { id } : {}), title:f.get('title').trim(), emoji:f.get('emoji').trim(), date, at: time ? new Date(date + 'T' + time).toISOString() : '', yearly: f.get('yearly') ? '1' : '0', note:f.get('note').trim(),
+  save('Events', { photo, ...(id ? { id } : {}), title:f.get('title').trim(), emoji:f.get('emoji').trim(), date, at: time ? new Date(date + 'T' + time).toISOString() : '', yearly: f.get('yearly') ? '1' : '0', note:f.get('note').trim(),
     dinner: dd ? new Date(dd + 'T' + (dt || '19:00')).toISOString() : '', venue: f.get('venue').trim(), invited: f.getAll('invited').join(',') }).catch(() => {}); return false;
 }
 

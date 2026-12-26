@@ -16,7 +16,7 @@ const SCHEMA = {
   Docs: ['id','owner','files','meta','ts','exp'],
   Comments: ['id','postId','by','text','ts','tags','edited'],
   Reactions: ['id','postId','by','emoji','ts','cid'],
-  Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo','toCountry'],
+  Events: ['id','by','title','emoji','date','at','yearly','note','ts','travel','dinner','venue','with','invited','rsvp','kind','dep','arr','fromCode','fromCity','fromTz','fromTerm','toCode','toCity','toTz','toTerm','flightNo','toCountry','photo'],
   Habits: ['id','by','title','emoji','points','who','days','active','ts'],
   Logs: ['id','habitId','memberId','date','points','by','ts'],
   Rewards: ['id','by','title','emoji','cost','who','active','ts'],
@@ -433,6 +433,7 @@ function cleanEvent(r, old) {
   r.travel = /^\d{4}-\d{2}-\d{2}$/.test(r.travel || '') ? r.travel : '';
   r.dinner = isNaN(Date.parse(r.dinner || '')) ? '' : String(r.dinner);
   r.venue = String(r.venue || '').slice(0, 120);
+  r.photo = /^[A-Za-z0-9_-]{10,80}$/.test(String(r.photo || '')) ? String(r.photo) : '';   // banner picture (a Drive file id)
   r.kind = r.kind === 'flight' ? 'flight' : '';
   ['dep', 'arr'].forEach(function (k) { r[k] = r.kind && !isNaN(Date.parse(r[k] || '')) ? String(r[k]) : ''; });
   ['fromTz', 'toTz'].forEach(function (k) { r[k] = /^[A-Za-z_]+(\/[A-Za-z_+\-0-9]+)*$/.test(r[k] || '') ? String(r[k]) : ''; });
@@ -581,6 +582,7 @@ function put(me, table, row) {
   writeRow(table, r, target ? target._row : 0);
   if (old && table === 'Posts') trashPhotos(String(old.photo || '').split(',').filter(function (p) { return p && String(r.photo || '').split(',').indexOf(p) < 0; }));
   if (old && table === 'Members' && old.photo && r.photo !== old.photo) trashPhotos([old.photo]);
+  if (old && table === 'Events' && old.photo && r.photo !== old.photo) trashPhotos([old.photo]);
   if (old && table === 'Members' && old.avVideo && r.avVideo !== old.avVideo) trashPhotos([old.avVideo]);
   if (table === 'Messages') CacheService.getScriptCache().put('msgTs', String(Math.max(Number(r.ts) || 0, Number(r.rts) || 0)), 21600);
   announce(me, table, r, target);
@@ -604,6 +606,7 @@ function del(me, table, id) {
   else ownerOnly(me, old);
   dropRow(table, old._row);
   if (table === 'Posts') dropPostData(old);
+  if (table === 'Events' && old.photo) trashPhotos([old.photo]);
   if (table === 'Comments') purgeRows('Reactions', function (x) { return x.cid === old.id; });
   if (table === 'Members') dropMemberData(old);
   if (table === 'Members') readAll('Sessions').filter(function (s) { return s.memberId === id; }).reverse().forEach(function (s) { sh('Sessions').deleteRow(s._row); }); delete MEMO.Sessions;
@@ -648,6 +651,7 @@ function runCleanup() {
   readAll('Members').forEach(function (m) { members[m.id] = 1; if (m.photo) keep[m.photo] = 1; if (m.avVideo) keep[m.avVideo] = 1; if (m.folder) folders[m.folder] = 1; });
   if (!Object.keys(members).length) throw new Error('No people found, nothing was removed');
   readAll('Messages').forEach(function (m) { if (m.photo) keep[m.photo] = 1; });
+  readAll('Events').forEach(function (e) { if (e.photo) keep[e.photo] = 1; });
   readAll('Docs').forEach(function (d) { String(d.files || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); });
   readAll('Posts').forEach(function (p) { posts[p.id] = 1; String(p.photo || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); String(p.video || '').split(',').forEach(function (x) { if (x) keep[x] = 1; }); });
   out.comments = purgeRows('Comments', function (c) { return !posts[c.postId] || !members[c.by]; });
